@@ -245,7 +245,7 @@ details.s-more > summary::-webkit-details-marker { display: none; }
     .s-exits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 991.98px) {
-    .vz-side .s-back { position: absolute; right: 12px; top: 10px; margin: 0; padding: 6px 11px; font-size: 13px; }
+    .vz-side .s-back { position: absolute; right: 12px; top: 11px; margin: 0; padding: 6px 12px; font-size: 13px; font-weight: 600; border-radius: 999px; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .22); color: #eef3f0; }
     .vz-side .s-back .lbl-long { display: none; }
     .sales .content-container { padding: 14px 12px 40px; }
     .sales .vz-head { margin-bottom: 14px; }

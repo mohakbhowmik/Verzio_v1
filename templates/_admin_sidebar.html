@@ -40,4 +40,4 @@
 </form>
 <div class="vz-side-who">{% if founder %}<b>Founder</b><br>Full access{% else %}<b>{{ who.name }}</b><br>Technician{% endif %}</div>
 <script>(function(){var c=document.querySelector("[data-sales-count]");if(c&&window.fetch){fetch("/admin/sales/badge",{headers:{"Accept":"application/json"},credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.n){c.textContent=j.n;c.hidden=false;c.setAttribute("aria-label",j.n+" calls due")}}).catch(function(){});}})();</script>
-<script>(function(){if(window.innerWidth<992){var a=document.querySelector(".vz-side .vz-nav-item.on");if(a&&a.scrollIntoView)a.scrollIntoView({inline:"center",block:"nearest"});}})();</script>
+<script>(function(){if(window.innerWidth<992){var a=document.querySelector(".vz-side .vz-nav-item.on");if(a&&a.scrollIntoView)a.scrollIntoView({inline:"nearest",block:"nearest"});}})();</script>
