@@ -237,6 +237,18 @@ with TestClient(server.app) as c:
                follow_redirects=False)
     check("unknown plan refused", "err=" in r.headers["location"])
 
+    # ---------------- AutoPay ----------------
+    c.post(f"/admin/subscriptions/{monthly.id}/pay-method", data={"pay_method": "autopay"}, headers=HTML)
+    db.expire_all()
+    check("mark a business as AutoPay", db.get(BusinessPlan, monthly.id).pay_method == "autopay")
+    t = text(c.get("/admin/subscriptions", headers=HTML))
+    check("Subscriptions: AutoPay badge and ₹ on AutoPay", "↻ AutoPay" in t and "ON AUTOPAY" in t and "₹1,299" in t)
+    check("Overview: MRR says how much is on AutoPay", "₹1,299 on AutoPay" in text(c.get("/admin", headers=HTML)))
+    c.post(f"/admin/subscriptions/{monthly.id}/pay-method", data={"pay_method": "nonsense"}, headers=HTML)
+    db.expire_all()
+    check("unknown pay method clears it", db.get(BusinessPlan, monthly.id).pay_method is None)
+    c.post(f"/admin/subscriptions/{monthly.id}/pay-method", data={"pay_method": "autopay"}, headers=HTML)
+
     # ---------------- Messages ----------------
     db.add(CustomerMessage(business_id=cafe_b.id, phone="919811111111", customer_name="Riya", body="Open on Christmas?",
                            forwarded=True))

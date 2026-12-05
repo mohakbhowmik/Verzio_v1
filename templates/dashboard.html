@@ -28,7 +28,7 @@
   <div class="vz-stat {{ 'bad' if payment }}"><b>{{ payment|length }}</b><span>Payment issues</span><small>Meta 131042, last 7 days</small></div>
   <div class="vz-stat"><b>{{ running|length }}</b><span>Pilots live</span><small>{{ ending|length }} end in 14 days</small></div>
   <div class="vz-stat"><b>+{{ added_week }}</b><span>Added this week</span><small>by you and your team</small></div>
-  <div class="vz-stat"><b>₹{{ inr(mrr) }}</b><span>Monthly recurring</span><small>yearly ÷ 12 · pilots not counted</small></div>
+  <div class="vz-stat"><b>₹{{ inr(mrr) }}</b><span>Monthly recurring</span><small>₹{{ inr(mrr_autopay) }} on AutoPay · pilots not counted</small></div>
 </div>
 
 <div class="vz-grid2">

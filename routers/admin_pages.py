@@ -123,7 +123,9 @@ def overview(request: Request, db: Session) -> HTMLResponse:
         plan = plans.get(b.id)
         d = renewals.get(b.id)
         if d and plan is not None and plan.kind in ("monthly", "yearly") and d < today:
-            needs.append({"tag": "PAYMENT OVERDUE", "level": "warn", "title": f"{b.name} is past paid-until",
+            auto = plan.pay_method == "autopay"
+            needs.append({"tag": "AUTOPAY MISSED" if auto else "PAYMENT OVERDUE", "level": "warn",
+                          "title": f"{b.name}'s AutoPay didn't come through" if auto else f"{b.name} is past paid-until",
                           "detail": f"Paid until {d.day} {d:%b}. Record the payment or send a reminder.",
                           "href": "/admin/subscriptions", "cta": "Subscriptions"})
     for b in businesses:
@@ -160,7 +162,8 @@ def overview(request: Request, db: Session) -> HTMLResponse:
             "active_count": len(active), "live_count": len(live), "offline": offline, "payment": payment,
             "checked_ago": _ago(max(checked)) if checked else "",
             "running": running, "ending": ending, "pilots": pilots[:3], "added_week": len(added_week),
-            "mrr": A.mrr(db), "needs": needs, "team": team, "recent": recent, "names": names,
+            "mrr": A.mrr(db), "needs": needs,
+            "mrr_autopay": sum(A.monthly_value(p) for p in plans.values() if p.pay_method == "autopay"), "team": team, "recent": recent, "names": names,
             "upcoming": upcoming[:4], "ago": _ago, "ist": IST, "inr": A.rupees,
         },
     )

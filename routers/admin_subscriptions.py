@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from database import Business, PaymentRecord, Subscription, get_db
 from plans import GRACE_DAYS
+from staff_access import PAY_METHODS
 
 router = APIRouter(
     prefix="/admin/subscriptions",
@@ -128,7 +129,8 @@ def subscriptions_page(request: Request, db: Session = Depends(get_db)):
             paying.append({"biz": business, "plan": plan, "due": due, "state": state, "label": label,
                            "products": A.product_label(products.get(business.id, set())),
                            "monthly": A.monthly_value(plan), "last": last_paid.get(business.id),
-                           "custom": A.is_custom_price(plan), "list_price": A.list_price(plan)})
+                           "custom": A.is_custom_price(plan), "list_price": A.list_price(plan),
+                           "pay": plan.pay_method or "", "autopay": plan.pay_method == "autopay"})
         elif plan.kind == "pilot":
             p = A.pilot_progress(db, business, plan)
             if p and p["days_left"] <= 21:
@@ -185,6 +187,9 @@ def subscriptions_page(request: Request, db: Session = Depends(get_db)):
             "paying": paying, "pilots_done": pilots_done, "inr": A.rupees, "all_rows": all_rows,
             "list_prices": A.LIST_PRICES,
             "mrr": sum(r["monthly"] for r in paying if r["state"] != "offline"),
+            "mrr_autopay": sum(r["monthly"] for r in paying if r["state"] != "offline" and r["autopay"]),
+            "autopay_count": sum(1 for r in paying if r["autopay"]),
+            "pay_methods": PAY_METHODS,
             "renew_soon": sum(1 for r in paying if r["state"] == "brass"),
             "in_grace": sum(1 for r in paying if r["label"] == "In grace"),
             "converted": converted, "today": today,
@@ -341,6 +346,24 @@ def set_plan(business_id: int, request: Request, db: Session = Depends(get_db),
               message=f"{who} set {business.name}: {A.KIND_LABELS[kind]}, {A.PRODUCT_LABELS[products]}, "
                       f"₹{A.rupees(plan.price)}" + (f", paid until {until.isoformat()}" if until else ""))
     return RedirectResponse(url="/admin/subscriptions?saved=plan", status_code=303)
+
+
+@router.post("/{business_id}/pay-method")
+def set_pay_method(business_id: int, request: Request, db: Session = Depends(get_db), pay_method: str = Form("")):
+    """How a paying business pays: Manual UPI, AutoPay, bank transfer or cash."""
+    from activity_log import log_event
+    from staff_access import BusinessPlan, identity
+    plan = db.get(BusinessPlan, business_id)
+    if plan is None:
+        return RedirectResponse(url="/admin/subscriptions", status_code=303)
+    labels = dict(PAY_METHODS)
+    plan.pay_method = pay_method if pay_method in labels else None
+    db.commit()
+    business = db.get(Business, business_id)
+    log_event(db=db, event_type="plan_set", status="info", business_id=business_id,
+              message=f"{identity(request)['name']} set how {business.name if business else business_id} pays: "
+                      f"{labels.get(pay_method, 'not recorded')}")
+    return RedirectResponse(url="/admin/subscriptions?saved=pay", status_code=303)
 
 
 @router.post("/{business_id}/convert")

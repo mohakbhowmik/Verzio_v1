@@ -15,6 +15,7 @@
 
 {% if err %}<div class="vz-flash err" role="alert">{{ err }}</div>{% endif %}
 {% if saved == 'payment' %}<div class="vz-flash ok" role="status">Payment recorded and paid-until moved.</div>
+{% elif saved == 'pay' %}<div class="vz-flash ok" role="status">Saved how they pay.</div>
 {% elif saved == 'plan' %}<div class="vz-flash ok" role="status">Plan saved.</div>
 {% elif saved == 'converted' %}<div class="vz-flash ok" role="status">Pilot moved to a paid plan. Record the first payment when it arrives.</div>{% endif %}
 
@@ -24,12 +25,18 @@
     <div class="v">₹{{ inr(mrr) }}</div>
     <div class="s">Yearly plans counted ÷ 12 · pilot fees not included · lapsed plans not counted</div>
   </div>
+  <div style="text-align:right">
+    <div class="k">ON AUTOPAY</div>
+    <div class="v">₹{{ inr(mrr_autopay) }}</div>
+    <div class="s">{{ autopay_count }} of {{ paying|length }} paying businesses · arrives by itself</div>
+  </div>
 </section>
 
 <div class="vz-stats">
   <div class="vz-stat"><b>{{ paying|length }}</b><span>Paying</span><small>monthly or yearly</small></div>
   <div class="vz-stat {{ 'warn' if renew_soon }}"><b>{{ renew_soon }}</b><span>Renew in 7 days</span><small>send a reminder</small></div>
   <div class="vz-stat {{ 'warn' if in_grace }}"><b>{{ in_grace }}</b><span>In grace</span><small>3 days after paid-until, then service stops</small></div>
+  <div class="vz-stat"><b>{{ autopay_count }}</b><span>On AutoPay</span><small>the rest you collect by hand</small></div>
   <div class="vz-stat"><b>{{ converted }}</b><span>From pilots</span><small>converted this month</small></div>
 </div>
 
@@ -68,7 +75,18 @@
     <div><div class="vz-eyebrow" style="font-size:11px">Price</div>₹{{ inr(r.plan.price) }}</div>
     <div><div class="vz-eyebrow" style="font-size:11px">Paid until</div>{% if r.due %}{{ r.due.day }} {{ r.due.strftime('%b %Y') }}{% else %}—{% endif %}
       {% if r.last %}<div style="font-size:12px;color:#5d6a65">last ₹{{ inr(r.last.amount) }} on {{ r.last.paid_on }}</div>{% endif %}</div>
-    <div style="text-align:right"><span class="vz-badge {{ r.state }}">{{ r.label }}</span></div>
+    <div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+      <span class="vz-badge {{ r.state }}">{{ r.label }}</span>
+      {% if r.autopay %}<span class="vz-badge ok" title="Recurring: money arrives by itself">↻ AutoPay</span>{% endif %}
+    </div>
+    <form method="post" action="/admin/subscriptions/{{ r.biz.id }}/pay-method" style="grid-column:2 / -1;display:flex;gap:8px;align-items:center;font-size:13px">
+      <label for="pm{{ r.biz.id }}" style="color:#5d6a65">Pays by</label>
+      <select id="pm{{ r.biz.id }}" name="pay_method" class="vz-input" style="min-width:0;padding:6px 10px" onchange="this.form.submit()">
+        <option value="" {{ 'selected' if not r.pay }}>Not recorded</option>
+        {% for k, l in pay_methods %}<option value="{{ k }}" {{ 'selected' if r.pay == k }}>{{ l }}</option>{% endfor %}
+      </select>
+      <noscript><button class="vz-act" type="submit">Save</button></noscript>
+    </form>
     <details style="grid-column:2 / -1">
       <summary class="vz-link" style="cursor:pointer">Record a payment</summary>
       <form method="post" action="/admin/subscriptions/{{ r.biz.id }}/payment" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">

@@ -77,6 +77,7 @@ class BusinessPlan(Base):
     avg_bill = Column(Integer, nullable=True)                            # ₹, locked for the pilot guarantee
     created_by = Column(String, nullable=True)                           # "Founder" or the staff member's name
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    pay_method = Column(String, nullable=True)                           # see PAY_METHODS; None = not recorded
 
 
 CHECKLIST = [
@@ -89,6 +90,21 @@ CHECKLIST = [
 
 Base.metadata.create_all(bind=engine, tables=[StaffAccount.__table__, StaffBusiness.__table__,
                                               SetupChecklist.__table__, BusinessPlan.__table__])
+
+# How a paying business pays. "autopay" = Razorpay AutoPay / UPI AutoPay mandate (money arrives by itself).
+PAY_METHODS = [("upi", "Manual UPI"), ("autopay", "AutoPay (Razorpay / UPI mandate)"),
+               ("bank", "Bank transfer"), ("cash", "Cash / cheque")]
+
+
+def _add_pay_method_column() -> None:
+    """business_plans.pay_method was added on 5 Dec 2026; add it to older databases."""
+    from sqlalchemy import inspect
+    if "pay_method" not in {c["name"] for c in inspect(engine).get_columns("business_plans")}:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE business_plans ADD COLUMN pay_method VARCHAR")
+
+
+_add_pay_method_column()
 
 
 # ------------------------------------------------------------------------
