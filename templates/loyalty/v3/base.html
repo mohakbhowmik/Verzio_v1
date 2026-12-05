@@ -32,7 +32,7 @@
 {% endif %}
 <div class="v3-shell">
   <nav class="v3-nav" aria-label="Loyalty">
-    <a class="v3-brand" href="/owner/loyalty" aria-label="Verzio Loyalty home"><span class="mark" aria-hidden="true">V</span><span><strong>Verzio</strong><small>Loyalty</small></span></a>
+    <a class="v3-brand" href="/owner/loyalty" aria-label="Verzio Loyalty home"><img class="mark" src="/static/img/verzio-mark.svg" alt="" width="46" height="41"><span><strong>Verzio</strong><small>LOYALTY</small></span></a>
     {% for key, href, label in nav_items %}
     <a href="{{ href }}" class="v3-link {{ 'on' if active_page == key else '' }}" {% if active_page == key %}aria-current="page"{% endif %}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">{{ icons[key]|safe }}</svg>{{ label }}</a>
@@ -50,13 +50,18 @@
     </div>
     {% endif %}
   </nav>
+  <header class="v3-top">
+  <div class="v3-toprow">
+    <a class="v3-brand" href="/owner/loyalty" aria-label="Verzio Loyalty home"><img class="mark" src="/static/img/verzio-mark.svg" alt="" width="30" height="27"><span><strong>Verzio</strong><small>LOYALTY</small></span></a>
+    <form action="/owner/logout" method="post"><button type="submit">Sign out</button></form>
+  </div>
   <nav class="v3-topnav" aria-label="Loyalty">
     {% for key, href, label in nav_items %}<a href="{{ href }}" class="{{ 'on' if active_page == key else '' }}" {% if active_page == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
     {% if has_book %}<a href="/owner/dashboard">Verzio Book</a>{% endif %}
     {% if has_tables %}<a href="/owner/tables">Verzio Tables</a>{% endif %}
     <a href="/owner/password">Password</a>
-    <form action="/owner/logout" method="post"><button type="submit">Sign out</button></form>
   </nav>
+  </header>
   <main class="v3-main" id="main">
     {% if ok %}<div class="alert ok" role="status">{{ ok }}</div>{% endif %}
     {% if err %}<div class="alert err" role="alert">{{ err }}</div>{% endif %}
