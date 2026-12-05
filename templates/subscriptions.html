@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Subscriptions — Verzio{% endblock %}
+
 {% block page_title %}Subscriptions{% endblock %}
 
 {% block content %}
@@ -14,6 +15,7 @@
 
 {% if err %}<div class="vz-flash err" role="alert">{{ err }}</div>{% endif %}
 {% if saved == 'payment' %}<div class="vz-flash ok" role="status">Payment recorded and paid-until moved.</div>
+{% elif saved == 'plan' %}<div class="vz-flash ok" role="status">Plan saved.</div>
 {% elif saved == 'converted' %}<div class="vz-flash ok" role="status">Pilot moved to a paid plan. Record the first payment when it arrives.</div>{% endif %}
 
 <section class="vz-hero" aria-label="Monthly recurring revenue">
@@ -84,31 +86,58 @@
   <p class="vz-note">Recording a payment moves paid-until for every product the business has switched on. Once the Razorpay webhook is built, payments will update paid-until on their own.</p>
 </section>
 
-<section class="vz-card" aria-labelledby="book-h">
-  <div class="vz-card-head"><h2 id="book-h">Verzio Book plans</h2><span style="color:#5d6a65;font-size:13px">Booking limits (Basic / Pro) and expiry</span></div>
-  <table class="vz-table">
-    <thead><tr><th>Business</th><th>Plan</th><th>Status</th><th>Expiry</th><th>Change</th></tr></thead>
+<section class="vz-card" aria-labelledby="all-h">
+  <div class="vz-card-head"><h2 id="all-h">Every business</h2><span style="color:#5d6a65;font-size:13px">Set the plan, price and paid-until for any business</span></div>
+  <table class="vz-table" style="border:0">
+    <thead><tr><th>Business</th><th>Now</th><th colspan="5">Plan · products · price ₹ · paid until · Book limit</th></tr></thead>
     <tbody>
-      {% for row in subscription_rows %}
+      {% for r in all_rows %}
       <tr>
-        <td><b>{{ row.business.name }}</b><div style="color:#5d6a65;font-size:12px">#{{ row.business.id }}</div></td>
-        <td>{{ row.plan_type }}</td>
-        <td><span class="vz-badge {{ 'offline' if row.status_label == 'Expired' else ('warn' if row.status_label == 'Suspended' else 'muted') }}">{{ row.status_label }}</span></td>
-        <td>{{ row.expiry_date.strftime('%d %b %Y') if row.expiry_date else '—' }}</td>
-        <td>
-          <form method="post" action="/admin/subscriptions/{{ row.business.id }}" style="display:flex;gap:8px;flex-wrap:wrap">
-            <select class="vz-input" style="min-width:0" name="plan_type" aria-label="Plan for {{ row.business.name }}">
-              {% for plan in plan_options %}<option value="{{ plan }}" {% if plan == row.plan_type %}selected{% endif %}>{{ plan }}</option>{% endfor %}
+        <td><b>{{ r.biz.name }}</b><div style="color:#5d6a65;font-size:12px">#{{ r.biz.id }} · {{ r.label_products }}</div></td>
+        <td><span class="vz-badge {{ r.state }}">{{ r.label }}</span></td>
+        <td colspan="5">
+          <form method="post" action="/admin/subscriptions/{{ r.biz.id }}/set" class="vz-planrow" data-planrow>
+            <select class="vz-input" name="kind" aria-label="Plan for {{ r.biz.name }}">
+              {% for k, l in (('pilot','Pilot'),('monthly','Monthly'),('yearly','Yearly'),('test','Test (free)'),('suspended','Suspended')) %}
+              <option value="{{ k }}" {{ 'selected' if (r.suspended and k == 'suspended') or (not r.suspended and r.plan and r.plan.kind == k) }}>{{ l }}</option>
+              {% endfor %}
+              {% if not r.plan and not r.suspended %}<option value="" selected disabled>Choose…</option>{% endif %}
             </select>
-            <input type="date" class="vz-input" style="min-width:0" name="expiry_date" aria-label="Expiry for {{ row.business.name }}" value="{{ row.expiry_date.strftime('%Y-%m-%d') if row.expiry_date else '' }}">
+            <select class="vz-input" name="products" aria-label="Products for {{ r.biz.name }}">
+              {% for k, l in (('loyalty','Loyalty'),('book','Book'),('both','Book + Loyalty')) %}<option value="{{ k }}" {{ 'selected' if r.products == k }}>{{ l }}</option>{% endfor %}
+            </select>
+            <input class="vz-input" name="price" inputmode="numeric" value="{{ r.plan.price if r.plan else '' }}" placeholder="list" aria-label="Price for {{ r.biz.name }}">
+            <input class="vz-input" type="date" name="paid_until" value="{{ r.due.isoformat() if r.due else '' }}" aria-label="Paid until for {{ r.biz.name }}">
+            {% if r.book %}
+            <select class="vz-input" name="book_tier" aria-label="Booking limit for {{ r.biz.name }}" title="Booking limit">
+              <option value="Pro" {{ 'selected' if r.tier == 'Pro' }}>Book Pro</option>
+              <option value="Basic" {{ 'selected' if r.tier == 'Basic' }}>Book Basic</option>
+            </select>
+            {% else %}<span class="tier-gap" aria-hidden="true"></span>
+            {% endif %}
             <button type="submit" class="vz-act">Save</button>
           </form>
         </td>
       </tr>
-      {% else %}
-      <tr><td colspan="5" class="vz-empty">No business has Verzio Book switched on.</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  <p class="vz-note">Empty price = list price (it fills in when you change the plan). Empty paid-until: a pilot runs 90 days from its start; for monthly and yearly, record a payment or type the date. Suspended stops the business's products on WhatsApp until you pick a plan again. Book Pro / Basic only sets the monthly booking limit.</p>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var list = {{ list_prices|tojson }};
+  document.querySelectorAll("[data-planrow]").forEach(function (f) {
+    function fill() {
+      var k = f.kind.value, p = f.products.value;
+      if (list[k] && list[k][p] !== undefined) f.price.value = list[k][p];
+    }
+    f.kind.addEventListener("change", fill);
+    f.products.addEventListener("change", fill);
+  });
+})();
+</script>
 {% endblock %}

@@ -206,6 +206,37 @@ with TestClient(server.app) as c:
     r = c.post(f"/admin/plan/{old.id}", data={"kind": "nope", "products": "loyalty"}, headers=HTML, follow_redirects=False)
     check("bad plan refused", "error=" in r.headers["location"] and A.mrr(db) == mrr_before)
 
+    # ---------------- Subscriptions: "Every business" rows ----------------
+    t = text(c.get("/admin/subscriptions", headers=HTML))
+    check("Subscriptions lists every business with an editable plan row", "Every business" in t and "Old Client" in t
+          and "Cafe T" in t and "Verzio Book plans" not in t)
+    r = c.post(f"/admin/subscriptions/{old.id}/set", data={"kind": "yearly", "products": "loyalty", "price": "",
+                                                          "paid_until": "2027-12-31"}, headers=HTML, follow_redirects=False)
+    db.expire_all()
+    po = db.get(BusinessPlan, old.id)
+    check("row save: yearly at list ₹12,999, paid-until moved", r.status_code == 303 and po.kind == "yearly"
+          and po.price == 12999)
+    from database import Subscription as _Sub
+    sub = db.query(_Sub).filter_by(business_id=old.id).first()
+    check("Book business gets paid-until and Pro limit", sub is not None and sub.next_billing_date == "2027-12-31"
+          and sub.plan == "Pro" and sub.status == "active", (sub.plan, sub.next_billing_date) if sub else None)
+    r = c.post(f"/admin/subscriptions/{old.id}/set", data={"kind": "suspended", "products": "loyalty"}, headers=HTML,
+               follow_redirects=False)
+    db.expire_all()
+    sub = db.query(_Sub).filter_by(business_id=old.id).first()
+    check("Suspended stops the business", sub.status == "suspended" and "Suspended" in text(c.get("/admin/subscriptions", headers=HTML)))
+    from plans import plan_for
+    check("...Book sees it as suspended", plan_for(db.get(Business, old.id), db).key == "suspended")
+    c.post(f"/admin/subscriptions/{old.id}/set", data={"kind": "monthly", "products": "book", "price": "1499",
+                                                      "paid_until": "2027-01-31", "book_tier": "Basic"}, headers=HTML)
+    db.expire_all()
+    sub = db.query(_Sub).filter_by(business_id=old.id).first()
+    check("picking a plan again un-suspends; Basic limit kept", sub.status == "active" and sub.plan == "Basic"
+          and plan_for(db.get(Business, old.id), db).key == "basic")
+    r = c.post(f"/admin/subscriptions/{old.id}/set", data={"kind": "gold", "products": "loyalty"}, headers=HTML,
+               follow_redirects=False)
+    check("unknown plan refused", "err=" in r.headers["location"])
+
     # ---------------- Messages ----------------
     db.add(CustomerMessage(business_id=cafe_b.id, phone="919811111111", customer_name="Riya", body="Open on Christmas?",
                            forwarded=True))

@@ -168,3 +168,8 @@ body.admin-skin .content-container :is(input:not([type=checkbox]):not([type=radi
 .vz-biz .mid { display: flex; flex-direction: column; flex: 1; }
 .vz-biz .mid .vz-card-actions { margin-top: auto; padding-top: 14px; }
 .vz-biz .strip { margin-top: 0; min-height: 60px; }
+.vz-planrow{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
+.vz-planrow .vz-input{min-width:0;padding:8px 10px}
+.vz-planrow input[name=price]{width:82px}
+.vz-planrow select[name=kind]{width:118px}.vz-planrow select[name=products]{width:138px}.vz-planrow input[type=date]{width:142px}
+.vz-planrow select[name=book_tier],.vz-planrow .tier-gap{width:112px;flex-shrink:0}
