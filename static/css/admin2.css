@@ -1,6 +1,6 @@
 /* admin2.css: the new admin look (emerald, brass, cream). Used by templates/admin2/. */
-:root{--em:#173b32;--em2:#0f2a23;--brass:#c79a5a;--brass-ink:#7a5523;--cream:#f6efe3;--line:#ece2cf;--soft:#efe6d6;
---ink:#1d2a26;--muted:#5d6a65;--good:#1f5e3a;--good-bg:#e4f1e8;--bad:#a83c28;--bad-bg:#f6dcd4;--warn:#8a5a12;--warn-bg:#f6e6c6}
+:root{--em:#173b32;--em2:#0f2a23;--brass:#c79a5a;--brass-ink:#7a5523;--cream:#ede3cf;--line:#dccaa6;--soft:#efe6d6;
+--ink:#10201b;--muted:#5d6a65;--good:#1f5e3a;--good-bg:#e4f1e8;--bad:#a83c28;--bad-bg:#f6dcd4;--warn:#8a5a12;--warn-bg:#f6e6c6}
 *{box-sizing:border-box}
 [hidden]{display:none !important}
 body{margin:0;background:var(--cream);font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--ink)}
@@ -76,3 +76,6 @@ table.t td{padding:16px 14px;border-top:1px solid var(--soft);vertical-align:mid
 .custom-price summary{cursor:pointer;color:#7a5523;font-weight:600;list-style:none}
 .custom-price summary::before{content:"\270E  "}
 .custom-price summary small{color:#5d6a65;font-weight:400}
+.shell{flex-wrap:nowrap}
+.shell>.vz-side{position:sticky;top:0}
+@media (max-width:900px){.shell{flex-wrap:wrap}.shell>.vz-side{position:static;height:auto;width:100%;flex-basis:100%}}

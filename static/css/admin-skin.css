@@ -60,7 +60,7 @@ body.admin-skin .btn-verzio-primary { box-shadow: none; font-weight: 700; paddin
 body.admin-skin .btn-verzio-outline { border-color: var(--border-strong); }
 body.admin-skin .filter-pill.active { background: #173b32; border-color: #173b32; }
 body.admin-skin .avatar-initials { background: #e8dcc4; color: #5a4318; }
-body.admin-skin a:not(.btn-verzio-primary):not(.btn-verzio-outline):not(.nav-item):not(.btn) { color: #173b32; }
+body.admin-skin .main-col a:not(.btn-verzio-primary):not(.btn-verzio-outline):not(.nav-item):not(.btn):not(.vz-btn):not(.vz-act) { color: #173b32; }
 body.admin-skin .sidebar a.nav-item { color: #d9e2dc; }
 body.admin-skin .sidebar a.nav-item.active { color: #173b32; }
 
@@ -162,3 +162,9 @@ body.admin-skin .section-container, body.admin-skin .metric-card, body.admin-ski
 body.admin-skin .content-container :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]), select, textarea):not(.vz-input):not(.form-control):not(.form-select):not(.form-control-verzio) {
     border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px; font-size: 14px; color: var(--ink);
 }
+/* Business cards: same rows line up across a row of cards */
+.vz-biz .top { min-height: 92px; }
+.vz-biz .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 21px; }
+.vz-biz .mid { display: flex; flex-direction: column; flex: 1; }
+.vz-biz .mid .vz-card-actions { margin-top: auto; padding-top: 14px; }
+.vz-biz .strip { margin-top: 0; min-height: 60px; }

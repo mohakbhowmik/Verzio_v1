@@ -55,10 +55,12 @@
     <div class="top">
       <div class="vz-av" aria-hidden="true">{{ r.initials }}</div>
       <div style="flex:1;min-width:0">
-        <a class="name" href="/admin/businesses/{{ r.biz.id }}/edit">{{ r.biz.name }}</a>
-        <div class="sub">{{ r.products }}{% if r.type %} · {{ r.type }}{% endif %} · #{{ r.biz.id }}</div>
+        <a class="name" href="/admin/businesses/{{ r.biz.id }}/edit" title="{{ r.biz.name }}">{{ r.biz.name }}</a>
+        <div class="sub" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px">
+          <span class="vz-badge {{ badge[r.state][0] }}">{{ badge[r.state][1] }}</span>
+          <span>{{ r.products }}{% if r.type %} · {{ r.type }}{% endif %} · #{{ r.biz.id }}</span>
+        </div>
       </div>
-      <span class="vz-badge {{ badge[r.state][0] }}">{{ badge[r.state][1] }}</span>
     </div>
     <div class="mid">
       {% if r.pilot %}
@@ -69,7 +71,7 @@
         <div style="font-size:14px"><b>{{ r.kind }}</b>{% if r.price %} · ₹{{ inr(r.price) }}{% endif %}</div>
         <div class="sub">{% if r.paid_until %}paid until {{ r.paid_until.day }} {{ r.paid_until.strftime('%b %Y') }} · {% endif %}{{ r.members }} member{{ "" if r.members == 1 else "s" }}</div>
       {% endif %}
-      <div style="margin-top:12px">{{ actions(r, False) }}</div>
+      <div class="vz-card-actions">{{ actions(r, False) }}</div>
     </div>
     <div class="strip {{ 'good' if not r.issues else ('bad' if r.state == 'offline' else 'warn') }}">
       <span>{{ r.issues|join(' · ') if r.issues else 'All good' }}</span>

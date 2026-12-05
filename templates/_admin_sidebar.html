@@ -1,0 +1,38 @@
+{# One sidebar for every admin page: templates/base.html and templates/admin2/base.html both include it,
+   so the left column never changes between tabs. Styles: static/css/admin-sidebar.css #}
+{% set cur = active_page or active or '' %}
+{% set founder = (not who) or who.role == 'founder' %}
+{% macro item(href, key, icon, label) %}<a href="{{ href }}" class="vz-nav-item {{ 'on' if cur == key }}"{% if cur == key %} aria-current="page"{% endif %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a>{% endmacro %}
+<a class="vz-side-brand" href="{{ '/admin' if founder else '/admin/my' }}">
+  <img src="/static/img/verzio-mark.svg" alt="" width="46" height="41">
+  <span><span class="word">Verzio</span><span class="sub">{{ 'CONTROL ROOM' if founder else 'ONBOARDING' }}</span></span>
+</a>
+<nav class="vz-side-nav" aria-label="Admin">
+{% if founder %}
+  <div class="vz-nav-group">TODAY</div>
+  {{ item('/admin', 'dashboard', 'bi-compass', 'Overview') }}
+  {{ item('/admin/messages', 'messages', 'bi-chat-left-text', 'Messages') }}
+  {{ item('/admin/appointments', 'appointments', 'bi-calendar3', 'Appointments') }}
+  <div class="vz-nav-group">CUSTOMERS</div>
+  {{ item('/admin/businesses', 'businesses', 'bi-building', 'Businesses') }}
+  {{ item('/admin/new-business', 'new', 'bi-plus-circle', 'Add a business') }}
+  {{ item('/admin/my', 'my', 'bi-list-check', 'Setup tracker') }}
+  {{ item('/admin/pilots', 'pilots', 'bi-hourglass-split', 'Pilots') }}
+  {{ item('/admin/subscriptions', 'subscriptions', 'bi-receipt', 'Subscriptions') }}
+  {{ item('/admin/products', 'products', 'bi-grid', 'Products') }}
+  <div class="vz-nav-group">TEAM &amp; SYSTEM</div>
+  {{ item('/admin/staff', 'staff', 'bi-people', 'Staff') }}
+  {{ item('/admin/system', 'system', 'bi-terminal', 'System') }}
+  {{ item('/admin/password', 'password', 'bi-key', 'Password') }}
+{% else %}
+  <div class="vz-nav-group">ONBOARDING</div>
+  {{ item('/admin/new-business', 'new', 'bi-plus-circle', 'Add a business') }}
+  {{ item('/admin/my', 'my', 'bi-list-check', 'My businesses') }}
+  <div class="vz-nav-group">ACCOUNT</div>
+  {{ item('/admin/me/password', 'password', 'bi-key', 'My password') }}
+{% endif %}
+  <form method="post" action="/admin/logout" class="vz-side-logout">
+    <button type="submit" class="vz-nav-item"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Log out</span></button>
+  </form>
+</nav>
+<div class="vz-side-who">{% if founder %}<b>Founder</b><br>Full access{% else %}<b>{{ who.name }}</b><br>Technician{% endif %}</div>

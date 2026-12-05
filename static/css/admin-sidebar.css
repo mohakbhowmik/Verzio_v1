@@ -1,0 +1,33 @@
+/* admin-sidebar.css: the one admin sidebar (templates/_admin_sidebar.html), loaded by
+   templates/base.html and templates/admin2/base.html so every admin tab looks the same. */
+.vz-side {
+    width: 248px; flex: 0 0 248px; height: 100vh; overflow-y: auto;
+    display: flex; flex-direction: column;
+    background-color: #173b32;
+    background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px);
+    background-size: 14px 14px;
+    font-family: 'Hanken Grotesk', system-ui, sans-serif; line-height: 1.5;
+    padding: 0; gap: 0;
+}
+.vz-side-brand { display: flex; align-items: center; gap: 12px; padding: 28px 22px 14px; text-decoration: none; }
+.vz-side-brand img { width: 46px; height: 41px; flex-shrink: 0; }
+.vz-side-brand .word { display: block; font-family: 'Fraunces', Georgia, serif; color: #fff; font-size: 24px; line-height: 1; font-weight: 400; }
+.vz-side-brand .sub { display: block; color: #c79a5a; font-size: 11px; letter-spacing: .14em; font-weight: 700; margin-top: 4px; }
+.vz-side-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; flex-grow: 1; }
+.vz-nav-group { font-size: 11px; letter-spacing: .12em; color: #8fa79c; font-weight: 700; padding: 16px 14px 6px; }
+.vz-side .vz-nav-item {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 10px 14px; border-radius: 12px; border: 0; background: none;
+    color: #d9e2dc; font: inherit; font-size: 15px; font-weight: 400; line-height: 1.4;
+    text-align: left; text-decoration: none; cursor: pointer;
+}
+.vz-side .vz-nav-item i { font-size: 16px; width: 18px; text-align: center; opacity: .85; }
+.vz-side .vz-nav-item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.vz-side .vz-nav-item.on { background: #c79a5a; color: #173b32; font-weight: 600; }
+.vz-side .vz-nav-item.on i { color: #173b32; opacity: 1; }
+.vz-side-logout { margin: 10px 0 0; }
+.vz-side-who {
+    margin: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(0, 0, 0, .18);
+    color: #d9e2dc; font-size: 13px; line-height: 1.6;
+}
+.vz-side-who b { color: #fff; font-weight: 600; }
