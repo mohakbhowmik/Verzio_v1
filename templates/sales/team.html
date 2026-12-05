@@ -8,7 +8,7 @@
 <div class="vz-bizgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:18px">
   {% for c in cards %}
   <section class="vz-card" style="padding:18px">
-    <div class="s-row" style="flex-wrap:nowrap"><span class="s-av {{ 'br' if c.founder }}">{{ c.initials }}</span><div style="flex:1;min-width:0"><b>{{ c.name }}</b>{% if c.founder %} <span class="s-muted">you</span>{% endif %}<div class="s-muted">L{{ c.lvl.n }} {{ c.lvl.name }} · {{ c.pts|inr }} pts</div></div>{% if c.streak %}<span class="s-streak" style="color:#a2782f"><i class="bi bi-fire"></i>{{ c.streak }}</span>{% endif %}</div>
+    <div class="s-row" style="flex-wrap:nowrap"><span class="s-av {{ 'br' if c.founder }}">{{ c.initials }}</span><div style="flex:1;min-width:0"><b>{{ c.name }}</b>{% if c.founder %} <span class="s-muted">you</span>{% endif %}<div class="s-muted">L{{ c.lvl.n }} {{ c.lvl.name }} · {{ c.pts|inr }} pts · {{ c.earned }} badges</div></div>{% if c.streak %}<span class="s-streak" style="color:#a2782f"><i class="bi bi-fire"></i>{{ c.streak }}</span>{% endif %}</div>
     <div class="s-muted" style="margin:10px 0 6px">{{ c.areas|join(', ') if c.areas else 'No areas yet' }} · {{ c.leads }} open leads</div>
     <div class="vz-kv"><span>Calls this week</span><b>{{ c.calls }}</b></div>
     <div class="vz-kv"><span>Demos booked / held</span><b>{{ c.booked }} / {{ c.held }}</b></div>
@@ -35,7 +35,9 @@
       <div class="vz-card-head" style="margin-top:16px"><h2>Levels</h2></div>
       {% for need, name in levels %}<div class="vz-kv"><span>L{{ loop.index }} · {{ name }}</span><b>{{ need|inr }} pts</b></div>{% endfor %}
       <div class="vz-card-head" style="margin-top:16px"><h2>Badges</h2></div>
-      <div class="s-badges">{% for k, name, icon, how in badges %}<div class="s-badge"><i class="bi {{ icon }}"></i><b>{{ name }}</b><small>{{ how }}</small></div>{% endfor %}</div>
+      <p class="s-muted" style="margin:0 0 10px">{{ badges|length }} badges. Earned ones stay earned; reps see their progress on My week, and a "New badge" card the moment they unlock one.</p>
+      {% for g, gname in groups %}<div class="s-eyebrow" style="margin:12px 0 6px">{{ gname }}</div>
+      <div class="s-badges">{% for k, name, icon, how, grp in badges if grp == g %}<div class="s-badge"><i class="bi {{ icon }}"></i><b>{{ name }}</b><small>{{ how }}</small></div>{% endfor %}</div>{% endfor %}
     </section>
   </div>
   <div class="s-stack" style="gap:18px">

@@ -256,7 +256,20 @@ with TestClient(server.app) as c:
         E.log_call(db, noph, OM, "busy", E.settings(db))
     check("hitting 40 calls gives the daily bonus once", db.query(SalesPoints).filter_by(rep=OM, kind="daily").count() == 1)
     check("streak starts at 1 once the day is done", E.streak(db, OM, E.settings(db)) == 1)
+    check("there are 30+ badges in 5 groups", len(E.BADGES) >= 30 and len(E.BADGE_GROUPS) == 5)
+    got = {b["key"] for b in E.sync_badges(db, OM, E.settings(db))}
+    check("earning badges: first dial, full day and warmed up get saved", {"first_call", "full_day"} <= got, got)
+    check("a badge is only 'new' once", E.sync_badges(db, OM, E.settings(db)) == [])
+    for i in range(60):
+        E.log_call(db, noph, OM, "busy", E.settings(db))
+    r = c.post(f"/admin/sales/lead/{glow.id}/call", data={"outcome": "busy"}, headers=HTML, follow_redirects=True)
+    check("the next screen shows the 'New badge' card", "New badge" in r.text and "Warmed up" in r.text, r.status_code)
+    bb = {x["key"]: x for x in E.badges(db, OM, E.settings(db))}
+    check("locked badges show progress", bb["calls_500"]["value"] == 101 and bb["calls_500"]["goal"] == 500
+          and not bb["calls_500"]["have"])
     r = c.get("/admin/sales/me", headers=HTML)
+    check("My week groups badges and shows the closest next one", "Closest next" in r.text and "Consistency" in r.text
+          and "101/500" in r.text)
     check("My week shows level, badges, leaderboard", r.status_code == 200 and "Full day" in r.text and "(you)" in r.text)
     b = {x["key"]: x["have"] for x in E.badges(db, OM, E.settings(db))}
     check("badges: first dial and full day earned", b["first_call"] and b["full_day"] and not b["first_pilot"])
@@ -273,6 +286,10 @@ with TestClient(server.app) as c:
     check("phone CSS: sidebar top bar + Back button + stacked grids", "@media (max-width: 991.98px)" in css
           and ".vz-side .s-back { position: absolute" in css and ".s-pcards { display: flex" in css)
     check("rep screens are one narrow column", "max-width: 600px" in css)
+    check("Overview: space between the green band and the numbers", ".s-heroband { margin-bottom: 18px" in css)
+    side = open("static/css/admin-sidebar.css").read()
+    check("phone top bar: Log out on the logo row, pills fade at the edges",
+          ".vz-side-logout { position: absolute" in side and "mask-image" in side)
 
     # ---------------- Google Maps check logic ----------------
     rows = places.check(db, [

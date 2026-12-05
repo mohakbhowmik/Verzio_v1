@@ -9,6 +9,7 @@
     <div class="s-serif" style="color:#fff;font-size:26px">{{ lead.name }}</div>
     <div style="color:#c9d6d0">{{ demo.slot_at.strftime('%A %d %b') }} at {{ demo.slot_at.strftime('%-I:%M %p') }}</div>
   </section>
+  {{ won_toast(0, None, new_badges) }}
   <section class="vz-card s-stack" style="gap:10px">
     <div class="s-eyebrow">Send the confirmation now</div>
     <div class="s-wa">{{ text }}</div>

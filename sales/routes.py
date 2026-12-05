@@ -62,10 +62,12 @@ def _founder_only(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Founder only")
 
 
-def _go(url: str, flash: str | None = None, points: int = 0, err: bool = False) -> RedirectResponse:
+def _go(url: str, flash: str | None = None, points: int = 0, err: bool = False,
+        badges: list | None = None) -> RedirectResponse:
     r = RedirectResponse(url=url, status_code=303)
-    if flash or points:
-        r.set_cookie(FLASH, quote(json.dumps({"m": flash or "", "p": points, "e": err})), max_age=60,
+    if flash or points or badges:
+        new = [[b["name"], b["icon"], b["how"]] for b in (badges or [])][:3]
+        r.set_cookie(FLASH, quote(json.dumps({"m": flash or "", "p": points, "e": err, "b": new})), max_age=60,
                      httponly=True, samesite="lax", path="/admin/sales")
     return r
 
@@ -86,7 +88,7 @@ def _render(request: Request, db: Session, name: str, nav: str, **ctx) -> HTMLRe
                "me_name": cfg["founder_name"] if founder else who.get("name"),
                "nav_due": q["due"] + q["ready"],
                "flash": (flash or {}).get("m"), "flash_err": (flash or {}).get("e"),
-               "won": (flash or {}).get("p") or 0, "now": E.now(), "today": E.today(), **ctx}
+               "won": (flash or {}).get("p") or 0, "new_badges": (flash or {}).get("b") or [], "now": E.now(), "today": E.today(), **ctx}
     resp = templates.TemplateResponse(request=request, name=name, context=context)
     if raw:
         resp.delete_cookie(FLASH, path="/admin/sales")
@@ -297,13 +299,14 @@ async def call_save(lead_id: int, request: Request, db: Session = Depends(get_db
     name = cfg["founder_name"] if founder else who.get("name", "")
     res = E.log_call(db, lead, rep, outcome, cfg, note=f.get("note", ""), tags=[t for t in tags if t in E.QUICK_TAGS],
                      next_date=nd, rep_name=name)
+    got = E.sync_badges(db, rep, cfg)
     if outcome == "demo_booked":
-        return _go(f"/admin/sales/lead/{lead.id}/book", "Owner said yes! Pick the slot.", res["points"])
+        return _go(f"/admin/sales/lead/{lead.id}/book", "Owner said yes! Pick the slot.", res["points"], badges=got)
     nxt = E.next_after(db, rep, lead.id)
     msg = f"{lead.name}: {res['message']}"
     if nxt and f.get("go") != "today":
-        return _go(f"/admin/sales/lead/{nxt.id}/call", msg, res["points"])
-    return _go("/admin/sales/today", msg, res["points"])
+        return _go(f"/admin/sales/lead/{nxt.id}/call", msg, res["points"], badges=got)
+    return _go("/admin/sales/today", msg, res["points"], badges=got)
 
 
 @router.post("/lead/{lead_id}/notfit")
@@ -366,7 +369,8 @@ async def book_save(lead_id: int, request: Request, db: Session = Depends(get_db
         demo = E.book_demo(db, lead, rep, at, cfg, price_told=f.get("price_told") == "on", note=f.get("note", ""))
     except ValueError as e:
         return _go(f"/admin/sales/lead/{lead.id}/book", str(e), err=True)
-    return _go(f"/admin/sales/lead/{lead.id}/booked/{demo.id}", None, cfg["points"]["demo_booked"])
+    return _go(f"/admin/sales/lead/{lead.id}/booked/{demo.id}", None, cfg["points"]["demo_booked"],
+               badges=E.sync_badges(db, rep, cfg))
 
 
 @router.get("/lead/{lead_id}/booked/{demo_id}", response_class=HTMLResponse)
@@ -479,10 +483,16 @@ async def demo_save(demo_id: int, request: Request, db: Session = Depends(get_db
     if action == "signed":
         log_event(db=db, event_type="sales_pilot", status="info",
                   message=f"{name} signed {lead.name} (₹{price:,} pilot)", business_id=None)
-    return _go(back + "#d" + str(demo.id), f"{lead.name}: {res['message']}", res["points"])
+    return _go(back + "#d" + str(demo.id), f"{lead.name}: {res['message']}", res["points"],
+               badges=E.sync_badges(db, demo.rep, cfg) if demo.rep == rep else None)
 
 
 # ------------------------------------------------------------------ rep: my week
+
+def _badges_for(db: Session, rep: str, cfg: dict) -> list[dict]:
+    E.sync_badges(db, rep, cfg)
+    return E.badges(db, rep, cfg)
+
 
 @router.get("/me", response_class=HTMLResponse)
 def me_page(request: Request, db: Session = Depends(get_db)):
@@ -500,7 +510,8 @@ def me_page(request: Request, db: Session = Depends(get_db)):
     total_pilots = db.query(SalesDemo).filter(SalesDemo.rep == rep, SalesDemo.status == "signed").count()
     return _render(request, db, "sales/me.html", "me", cfg=cfg, pts=pts, lvl=E.level(pts), streak=st,
                    rank=my_rank, n=len(board), week=mine, total_pilots=total_pilots,
-                   cal=E.week_calendar(db, rep, cfg), badges=E.badges(db, rep, cfg, st), board=board,
+                   cal=E.week_calendar(db, rep, cfg), badges=_badges_for(db, rep, cfg), groups=E.BADGE_GROUPS,
+                   board=board,
                    funnel=E.funnel(E.rep_week(db, rep, since=E.today() - timedelta(days=30))),
                    week_pts=E.total_points(db, rep, E.week_start()))
 
@@ -792,12 +803,13 @@ def team_page(request: Request, db: Session = Depends(get_db)):
         pts = E.total_points(db, r["key"])
         areas = [a.name for a in db.query(SalesArea).filter(SalesArea.owner == r["key"]).order_by(SalesArea.name)]
         leads = db.query(SalesLead).filter(SalesLead.assigned_to == r["key"], ~SalesLead.stage.in_(E.CLOSED)).count()
-        cards.append({**r, **w, "pts": pts, "lvl": E.level(pts), "areas": areas, "leads": leads,
+        earned = sum(1 for b in _badges_for(db, r["key"], cfg) if b["have"])
+        cards.append({**r, **w, "pts": pts, "lvl": E.level(pts), "areas": areas, "leads": leads, "earned": earned,
                       "streak": E.streak(db, r["key"], cfg), "initials": E.initials(r["name"])})
     staff = db.query(StaffAccount).filter(StaffAccount.is_active.is_(True)).order_by(StaffAccount.name).all()
     areas = db.query(SalesArea).order_by(SalesArea.name).all()
     return _render(request, db, "sales/team.html", "team", cfg=cfg, cards=cards, staff=staff, areas=areas,
-                   levels=E.LEVELS, badges=E.BADGES, team=team, names=E.rep_names(db, cfg))
+                   levels=E.LEVELS, badges=E.BADGES, groups=E.BADGE_GROUPS, team=team, names=E.rep_names(db, cfg))
 
 
 TARGET_KEYS = ["calls_day", "calls_week", "reached_week", "booked_week", "held_week", "pilots_week"]

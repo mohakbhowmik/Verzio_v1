@@ -12,7 +12,7 @@
     <a class="s-pts" href="/admin/sales/me" aria-label="{{ points }} points, open My week"><i class="bi bi-star-fill"></i>{{ points|inr }}</a>
   </div>
 
-  {{ won_toast(won, flash) }}
+  {{ won_toast(won, flash, new_badges) }}
 
   <section class="s-hero" aria-label="Today's progress">
     {{ ring(done, target) }}

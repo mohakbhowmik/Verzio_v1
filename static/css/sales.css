@@ -195,7 +195,7 @@ details.s-more > summary::-webkit-details-marker { display: none; }
 .s-funnel .r .rate { font-size: 12px; color: var(--mut); text-align: right; }
 
 /* Founder pages */
-.s-heroband { background: var(--em); color: #fff; border-radius: 22px; padding: 22px 26px; display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 20px; align-items: center; }
+.s-heroband { margin-bottom: 18px; background: var(--em); color: #fff; border-radius: 22px; padding: 22px 26px; display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 20px; align-items: center; }
 .s-heroband .k { font-size: 12px; letter-spacing: .12em; font-weight: 700; color: var(--br); }
 .s-heroband .v { font-family: 'Fraunces', Georgia, serif; font-size: 34px; line-height: 1.1; margin: 4px 0; }
 .s-heroband .s { color: #c9d6d0; font-size: 13.5px; }
@@ -271,3 +271,10 @@ details.s-more > summary::-webkit-details-marker { display: none; }
 .s-days a.on, a.s-pickl.on { color: #fff !important; }
 a.s-pts { color: #6a4410 !important; }
 .s-heroband a, .s-hero a:not(.s-big), .s-live a:not(.s-big) { color: #fff !important; }
+
+/* badges: progress and the "New badge" card */
+.s-badge .when { display: block; margin-top: 4px; font-weight: 700; color: #7a5523; font-size: 11px; }
+.s-badge.off .when { color: var(--mut); font-weight: 600; }
+.s-bar.mini { height: 5px; margin: 6px 6px 0; }
+a.s-newbadge { text-decoration: none; color: var(--ink) !important; border-color: #c79a5a; background: linear-gradient(90deg, #fff6e4, #fff); animation: s-pop .6s ease-out; }
+a.s-newbadge .dot { background: #c79a5a; color: #173b32; }

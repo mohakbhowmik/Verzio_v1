@@ -4,7 +4,7 @@
 {% block page_title %}Call{% endblock %}
 {% block content %}
 <div class="s-narrow s-stack">
-  {{ won_toast(won, flash) }}
+  {{ won_toast(won, flash, new_badges) }}
   <section class="s-live" aria-labelledby="lead-h">
     <div class="s-between"><span class="s-eyebrow" style="color:#c79a5a">{{ 'Calls today: ' ~ done }}</span>{{ stage(lead.stage) }}</div>
     <div class="name" id="lead-h" style="margin-top:6px">{{ lead.name }}</div>

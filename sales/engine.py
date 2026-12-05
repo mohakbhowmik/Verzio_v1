@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import func, or_
 
-from sales.models import SalesArea, SalesCall, SalesConfig, SalesDemo, SalesLead, SalesPoints
+from sales.models import SalesArea, SalesBadge, SalesCall, SalesConfig, SalesDemo, SalesLead, SalesPoints
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -705,48 +705,167 @@ def area_stats(db) -> list[dict]:
 
 # ------------------------------------------------------------------ badges
 
+BADGE_GROUPS = [("calls", "Calling"), ("steady", "Consistency"), ("demos", "Demos"), ("pilots", "Pilots"),
+                ("levels", "Levels")]
+# key, name, icon, how to earn it, group
 BADGES = [
-    ("first_call", "First dial", "bi-telephone", "Make your first call"),
-    ("first_demo", "Foot in the door", "bi-door-open", "Book your first demo"),
-    ("first_pilot", "First pilot", "bi-trophy", "Sign your first pilot"),
-    ("full_day", "Full day", "bi-sun", "Hit the daily call target"),
-    ("streak5", "On a roll", "bi-fire", "5-day streak"),
-    ("week100", "Century", "bi-123", "100 calls in one week"),
-    ("hat_trick", "Hat-trick", "bi-stars", "3 pilots in one week"),
-    ("comeback", "Second chance", "bi-arrow-repeat", "Sign a lead that came back"),
-    ("closer", "Closer", "bi-gem", "5 pilots in total"),
+    ("first_call", "First dial", "bi-telephone", "Make your first call", "calls"),
+    ("calls_100", "Warmed up", "bi-telephone-outbound", "100 calls in total", "calls"),
+    ("calls_500", "Dialer", "bi-telephone-plus", "500 calls in total", "calls"),
+    ("calls_1000", "Iron ear", "bi-headset", "1,000 calls in total", "calls"),
+    ("full_day", "Full day", "bi-sun", "Hit the daily call target", "calls"),
+    ("double_day", "Double shift", "bi-lightning-charge", "Twice the daily target in one day", "calls"),
+    ("early_bird", "Early bird", "bi-sunrise", "10 calls before 11 am in a day", "calls"),
+    ("week100", "Century", "bi-123", "100 calls in one week", "calls"),
+    ("reached_25", "Good talker", "bi-chat-quote", "25 owners reached in one week", "calls"),
+    ("streak5", "On a roll", "bi-fire", "5-day streak", "steady"),
+    ("streak10", "Unstoppable", "bi-rocket-takeoff", "10-day streak", "steady"),
+    ("streak20", "Iron streak", "bi-shield-check", "20-day streak", "steady"),
+    ("full_week", "Full week", "bi-calendar2-check", "Every weekly target in one week", "steady"),
+    ("top_week", "Top of the week", "bi-award", "Most points in a finished week", "steady"),
+    ("first_demo", "Foot in the door", "bi-door-open", "Book your first demo", "demos"),
+    ("demos_10", "Booker", "bi-calendar-plus", "10 demos booked", "demos"),
+    ("demos_25", "Calendar filler", "bi-calendar-week", "25 demos booked", "demos"),
+    ("packed_day", "Packed day", "bi-calendar3", "4 demos on one day", "demos"),
+    ("full_house", "Full house", "bi-house-check", "6 demos on one day", "demos"),
+    ("attendance", "Perfect attendance", "bi-person-check", "5 demos in a row, no no-shows", "demos"),
+    ("first_pilot", "First pilot", "bi-trophy", "Sign your first pilot", "pilots"),
+    ("two_in_day", "Double", "bi-2-circle", "2 pilots on one day", "pilots"),
+    ("hat_trick", "Hat-trick", "bi-stars", "3 pilots in one week", "pilots"),
+    ("big_ticket", "Big ticket", "bi-gem", "Sign a Book + Loyalty pilot", "pilots"),
+    ("closer", "Closer", "bi-patch-check", "5 pilots in total", "pilots"),
+    ("pilots_10", "Ten up", "bi-trophy-fill", "10 pilots in total", "pilots"),
+    ("pilots_20", "Twenty club", "bi-bank", "20 pilots in total", "pilots"),
+    ("comeback", "Second chance", "bi-arrow-repeat", "Sign a lead that came back", "pilots"),
+    ("rescue", "The rescue", "bi-life-preserver", "Sign a lead that missed a demo", "pilots"),
+    ("sharpshooter", "Sharpshooter", "bi-bullseye", "Sign half of 6+ demos in 30 days", "pilots"),
+    ("setup_3", "Setup sprinter", "bi-tools", "3 setups on time", "pilots"),
+    ("level3", "Door Opener", "bi-key", "Reach level 3", "levels"),
+    ("level5", "Closer level", "bi-star", "Reach level 5", "levels"),
+    ("level6", "Rainmaker", "bi-cloud-rain", "Reach level 6", "levels"),
 ]
+HELD = ("signed", "thinking", "not_interested")
+
+
+def _best_streak(days_done: set, since: date) -> int:
+    best = run = 0
+    d = since
+    while d <= today():
+        if d.weekday() != 6:
+            if d.isoformat() in days_done:
+                run += 1
+                best = max(best, run)
+            elif d != today():
+                run = 0
+        d += timedelta(days=1)
+    return best
+
+
+def _badge_values(db, rep: str, cfg: dict) -> dict:
+    """key -> (value, goal) for every badge."""
+    t = cfg["targets"]
+    calls = db.query(SalesCall.created_at, SalesCall.reached).filter(SalesCall.rep == rep).all()
+    per_day, early, week_calls, week_reached = defaultdict(int), defaultdict(int), defaultdict(int), defaultdict(int)
+    for at, reached in calls:
+        per_day[at.date()] += 1
+        week_calls[week_start(at.date())] += 1
+        if reached:
+            week_reached[week_start(at.date())] += 1
+        if at.hour < 11:
+            early[at.date()] += 1
+    demos = db.query(SalesDemo).filter(SalesDemo.rep == rep, SalesDemo.status != "cancelled").all()
+    demos_by_day = defaultdict(int)
+    for d in demos:
+        demos_by_day[d.slot_at.date()] += 1
+    done = sorted([d for d in demos if d.status != "booked"], key=lambda d: d.slot_at)
+    run = best_run = 0
+    for d in done:
+        run = run + 1 if d.status in HELD else 0
+        best_run = max(best_run, run)
+    signed = [d for d in done if d.status == "signed"]
+    pilots_day, pilots_week = defaultdict(int), defaultdict(int)
+    for d in signed:
+        when = (d.done_at or d.slot_at).date()
+        pilots_day[when] += 1
+        pilots_week[week_start(when)] += 1
+    signed_leads = db.query(SalesLead).filter(SalesLead.id.in_([d.lead_id for d in signed])).all() if signed else []
+    month_ago = now() - timedelta(days=30)
+    held30 = [d for d in done if d.status in HELD and (d.done_at or d.slot_at) >= month_ago]
+    signed30 = sum(1 for d in held30 if d.status == "signed")
+    # a day is "done" at the daily call target or with a demo held
+    since = today() - timedelta(days=180)
+    days_done = {k.isoformat() for k, n in per_day.items() if n >= t["calls_day"]}
+    days_done |= {d.slot_at.date().isoformat() for d in done if d.status in HELD}
+    best_streak = _best_streak(days_done, since)
+    # weekly targets, all in one week
+    booked_w, held_w = defaultdict(int), defaultdict(int)
+    for d in demos:
+        booked_w[week_start(d.created_at.date())] += 1
+        if d.status in HELD:
+            held_w[week_start((d.done_at or d.slot_at).date())] += 1
+    full_week = any(week_calls[w] >= t["calls_week"] and week_reached[w] >= t["reached_week"]
+                    and booked_w[w] >= t["booked_week"] and held_w[w] >= t["held_week"]
+                    and pilots_week[w] >= t["pilots_week"] for w in week_calls)
+    # most points in a finished week (with someone else in the running)
+    weeks = defaultdict(lambda: defaultdict(int))
+    for r_, day_, pts_ in db.query(SalesPoints.rep, SalesPoints.day, SalesPoints.points).filter(
+            SalesPoints.day < week_start().isoformat()):
+        weeks[week_start(date.fromisoformat(day_))][r_] += pts_
+    top = any(len(w) > 1 and w.get(rep, 0) > 0 and w.get(rep, 0) == max(w.values())
+              and list(w.values()).count(w[rep]) == 1 for w in weeks.values())
+    pts = total_points(db, rep)
+    lvl = level(pts)["n"]
+    setups = db.query(SalesPoints).filter(SalesPoints.rep == rep, SalesPoints.kind == "setup").count()
+    n_calls, n_demos, n_pilots = len(calls), len(demos), len(signed)
+    best_day = max(per_day.values(), default=0)
+    yes = lambda ok: (1 if ok else 0, 1)
+    return {
+        "first_call": (min(n_calls, 1), 1), "calls_100": (n_calls, 100), "calls_500": (n_calls, 500),
+        "calls_1000": (n_calls, 1000), "full_day": (best_day, t["calls_day"]),
+        "double_day": (best_day, 2 * t["calls_day"]), "early_bird": (max(early.values(), default=0), 10),
+        "week100": (max(week_calls.values(), default=0), 100),
+        "reached_25": (max(week_reached.values(), default=0), 25),
+        "streak5": (best_streak, 5), "streak10": (best_streak, 10), "streak20": (best_streak, 20),
+        "full_week": yes(full_week), "top_week": yes(top),
+        "first_demo": (min(n_demos, 1), 1), "demos_10": (n_demos, 10), "demos_25": (n_demos, 25),
+        "packed_day": (max(demos_by_day.values(), default=0), 4),
+        "full_house": (max(demos_by_day.values(), default=0), 6), "attendance": (best_run, 5),
+        "first_pilot": (min(n_pilots, 1), 1), "two_in_day": (max(pilots_day.values(), default=0), 2),
+        "hat_trick": (max(pilots_week.values(), default=0), 3),
+        "big_ticket": yes(any((d.price or 0) >= cfg["prices"].get("both", 7500) for d in signed)),
+        "closer": (n_pilots, 5), "pilots_10": (n_pilots, 10), "pilots_20": (n_pilots, 20),
+        "comeback": yes(any(l.comebacks for l in signed_leads)),
+        "rescue": yes(any(l.no_shows for l in signed_leads)),
+        "sharpshooter": yes(len(held30) >= 6 and signed30 * 2 >= len(held30)),
+        "setup_3": (setups, 3), "level3": (lvl, 3), "level5": (lvl, 5), "level6": (lvl, 6),
+    }
 
 
 def badges(db, rep: str, cfg: dict, streak_now: int | None = None) -> list[dict]:
-    calls = db.query(SalesCall).filter(SalesCall.rep == rep)
-    demos = db.query(SalesDemo).filter(SalesDemo.rep == rep)
-    signed = demos.filter(SalesDemo.status == "signed").all()
-    per_day = (db.query(func.date(SalesCall.created_at), func.count()).filter(SalesCall.rep == rep)
-               .group_by(func.date(SalesCall.created_at)).all())
-    per_week = defaultdict(int)
-    for d, n in per_day:
-        per_week[week_start(date.fromisoformat(str(d)))] += n
-    pilots_week = defaultdict(int)
-    for d in signed:
-        if d.done_at:
-            pilots_week[week_start(d.done_at.date())] += 1
-    came_back = False
-    if signed:
-        came_back = db.query(SalesLead).filter(SalesLead.id.in_([d.lead_id for d in signed]),
-                                               SalesLead.comebacks > 0).count() > 0
-    have = {
-        "first_call": calls.count() > 0,
-        "first_demo": demos.count() > 0,
-        "first_pilot": len(signed) > 0,
-        "full_day": any(n >= cfg["targets"]["calls_day"] for _, n in per_day),
-        "streak5": (streak_now if streak_now is not None else streak(db, rep, cfg)) >= 5,
-        "week100": any(n >= 100 for n in per_week.values()),
-        "hat_trick": any(n >= 3 for n in pilots_week.values()),
-        "comeback": came_back,
-        "closer": len(signed) >= 5,
-    }
-    return [{"key": k, "name": n, "icon": i, "how": h, "have": have[k]} for k, n, i, h in BADGES]
+    """Every badge with progress. Once earned, a badge stays earned (with its date)."""
+    vals = _badge_values(db, rep, cfg)
+    earned = {b.key: b.earned_at for b in db.query(SalesBadge).filter(SalesBadge.rep == rep)}
+    out = []
+    for key, name, icon, how, group in BADGES:
+        v, goal = vals.get(key, (0, 1))
+        have = v >= goal or key in earned
+        out.append({"key": key, "name": name, "icon": icon, "how": how, "group": group, "have": have,
+                    "value": min(v, goal), "goal": goal, "pct": 100 if have else int(100 * min(v, goal) / max(1, goal)),
+                    "counted": goal > 1, "earned_at": earned.get(key)})
+    return out
+
+
+def sync_badges(db, rep: str, cfg: dict | None = None) -> list[dict]:
+    """Save newly earned badges and return them (for the "New badge!" moment)."""
+    cfg = cfg or settings(db)
+    db.flush()
+    have = {b.key for b in db.query(SalesBadge).filter(SalesBadge.rep == rep)}
+    new = [b for b in badges(db, rep, cfg) if b["have"] and b["key"] not in have]
+    for b in new:
+        db.add(SalesBadge(rep=rep, key=b["key"], earned_at=now()))
+    if new:
+        db.commit()
+    return new
 
 
 def leaderboard(db, cfg: dict, since: date | None = None) -> list[dict]:

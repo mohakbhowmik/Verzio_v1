@@ -25,7 +25,7 @@
 .vz-side .vz-nav-item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .vz-side .vz-nav-item.on { background: #c79a5a; color: #173b32; font-weight: 600; }
 .vz-side .vz-nav-item.on i { color: #173b32; opacity: 1; }
-.vz-side-logout { margin: 10px 0 0; }
+.vz-side-logout { margin: 0 14px 10px; }
 .vz-side-who {
     margin: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(0, 0, 0, .18);
     color: #d9e2dc; font-size: 13px; line-height: 1.6;
@@ -60,4 +60,22 @@
     .vz-side .vz-nav-item i { display: none; }
     .vz-side-logout { margin: 0; flex-shrink: 0; }
     .main-col { margin-left: 0; }
+
+    /* finish: a soft shadow under the bar, pills that fade at the edges (so it's clear they scroll),
+       every pill the same height, Log out as a small button on the logo row */
+    .vz-side, .sidebar.vz-side { box-shadow: 0 6px 18px rgba(16, 32, 27, .18); }
+    .vz-side-brand { padding: 12px 16px 6px; }
+    .vz-side-nav {
+        padding: 6px 16px 12px; scroll-padding: 0 16px;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent 100%);
+    }
+    .vz-side .vz-nav-item { border: 1px solid transparent; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; }
+    .vz-side .vz-nav-item.sales-btn { margin: 0; background: rgba(199, 154, 90, .14); border-color: rgba(199, 154, 90, .6); color: #f1dcb6; }
+    .vz-side .vz-nav-item.sales-btn .s-count { margin-left: 0; }
+    .vz-side-logout { position: absolute; top: 11px; right: 12px; }
+    .vz-side .vz-side-logout .vz-nav-item {
+        min-height: 0; padding: 6px 11px; font-size: 13px; border-color: rgba(255, 255, 255, .18); color: #d9e2dc;
+    }
+    .vz-side .vz-side-logout .vz-nav-item i { display: inline; font-size: 14px; }
 }

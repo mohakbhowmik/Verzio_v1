@@ -4,7 +4,7 @@
 {% block page_title %}Demo days{% endblock %}
 {% block content %}
 <div class="s-narrow s-stack">
-  {{ won_toast(won, flash) }}
+  {{ won_toast(won, flash, new_badges) }}
   <div class="s-between">
     <div><div class="s-eyebrow">Demo day</div><div class="s-serif" style="font-size:26px">{{ chosen.strftime('%A %d %b') }}</div></div>
     {% if is_founder %}<a class="vz-btn ghost small" href="?day={{ chosen.isoformat() }}{{ '' if everyone else '&all=1' }}">{{ 'Only mine' if everyone else 'Whole team' }}</a>{% endif %}

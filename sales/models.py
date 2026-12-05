@@ -5,7 +5,7 @@ A rep is identified by a short key: "founder" or "staff:<admin_staff.id>".
 """
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 
 from database import Base, engine
 
@@ -87,6 +87,16 @@ class SalesPoints(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
+class SalesBadge(Base):
+    """Badges a rep has earned (kept, so a badge never disappears and "New badge!" shows once)."""
+    __tablename__ = "sales_badges"
+    __table_args__ = (UniqueConstraint("rep", "key", name="uq_sales_badge"),)
+    id = Column(Integer, primary_key=True)
+    rep = Column(String, nullable=False, index=True)
+    key = Column(String, nullable=False)
+    earned_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class SalesArea(Base):
     __tablename__ = "sales_areas"
     name = Column(String, primary_key=True)
@@ -114,5 +124,5 @@ class SalesConfig(Base):
 
 
 TABLES = [SalesLead.__table__, SalesCall.__table__, SalesDemo.__table__, SalesPoints.__table__,
-          SalesArea.__table__, SalesSearch.__table__, SalesConfig.__table__]
+          SalesBadge.__table__, SalesArea.__table__, SalesSearch.__table__, SalesConfig.__table__]
 Base.metadata.create_all(bind=engine, tables=TABLES)

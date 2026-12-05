@@ -35,11 +35,18 @@
     </div>
   </section>
 
-  <section class="vz-card">
+  <section class="vz-card" id="badges">
     <div class="vz-card-head"><h2>Badges</h2><span class="s-muted">{{ badges|selectattr('have')|list|length }} of {{ badges|length }}</span></div>
+    {% set nxt_b = badges|rejectattr('have')|selectattr('counted')|sort(attribute='pct', reverse=true)|first %}
+    {% if nxt_b %}<div class="s-toast" style="margin-bottom:12px"><span class="dot"><i class="bi {{ nxt_b.icon }}"></i></span><div style="flex:1"><span class="s-eyebrow">Closest next</span><div><b>{{ nxt_b.name }}</b> · {{ nxt_b.how }}</div><div class="s-bar br" style="margin-top:6px"><i style="width:{{ nxt_b.pct }}%"></i></div><div class="s-muted" style="margin-top:3px">{{ nxt_b.value }} of {{ nxt_b.goal }}</div></div></div>{% endif %}
+    {% for g, gname in groups %}{% set gb = badges|selectattr('group', 'equalto', g)|list %}
+    <div class="s-between" style="margin:14px 0 8px"><span class="s-eyebrow">{{ gname }}</span><span class="s-muted">{{ gb|selectattr('have')|list|length }}/{{ gb|length }}</span></div>
     <div class="s-badges">
-      {% for b in badges %}<div class="s-badge {{ '' if b.have else 'off' }}"><i class="bi {{ b.icon }}" aria-hidden="true"></i><b>{{ b.name }}</b><small>{{ b.how }}</small></div>{% endfor %}
+      {% for b in gb %}<div class="s-badge {{ '' if b.have else 'off' }}" title="{{ b.how }}"><i class="bi {{ b.icon }}" aria-hidden="true"></i><b>{{ b.name }}</b><small>{{ b.how }}</small>
+        {% if b.have %}{% if b.earned_at %}<small class="when">{{ b.earned_at.strftime('%d %b') }}</small>{% endif %}
+        {% elif b.counted %}<div class="s-bar br mini"><i style="width:{{ b.pct }}%"></i></div><small class="when">{{ b.value }}/{{ b.goal }}</small>{% endif %}</div>{% endfor %}
     </div>
+    {% endfor %}
   </section>
 
   <section class="vz-card">
