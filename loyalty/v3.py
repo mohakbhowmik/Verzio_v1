@@ -180,6 +180,18 @@ def context(db: Session, request, page: str, owner, business, settings, base: di
         days = r.get("days") or 30
         money = r.get("extra_revenue")
         v3["roi"] = int(round(money / (month * days / 30))) if money and month else None
+        # On a pilot the owner sees the pilot's own price and progress instead of a monthly price.
+        try:
+            import admin_data as A
+            from staff_access import BusinessPlan
+            plan = db.get(BusinessPlan, business.id)
+            if plan is not None and plan.kind == "pilot" and plan.price:
+                p = A.pilot_progress(db, business, plan, today)
+                if p and p["state"] != "ended":
+                    v3["pilot"] = p
+                    v3["roi"] = None
+        except Exception:
+            v3["pilot"] = None
 
     elif page == "settings":
         try:

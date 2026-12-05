@@ -1,128 +1,158 @@
 {% extends "base.html" %}
 
-{% block title %}Businesses — Verzio Studio{% endblock %}
+{% block title %}Businesses — Verzio{% endblock %}
 {% block page_title %}Businesses{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<div class="vz-head">
   <div>
-    <div class="page-eyebrow"> </div>
-    <h1 class="page-title">Businesses</h1>
-    <div class="page-subtitle">Every business running on Verzio, and their WhatsApp booking status.</div>
+    <div class="vz-eyebrow">Businesses · {{ counts.all }} on Verzio</div>
+    <h1>Every business, at a glance</h1>
+    <p>Open a business for everything about it: owner login, WhatsApp, products and plan.</p>
   </div>
-  <span><a href="/admin/businesses/new" class="me-3" style="font-size:.9rem">Advanced form</a><a href="/admin/new-business" class="btn-verzio-primary"><i class="bi bi-plus-lg me-1"></i> Add business</a></span>
+  <span style="display:flex;gap:14px;align-items:center">
+    <a href="/admin/businesses/new" class="vz-link">Advanced form</a>
+    <a href="/admin/new-business" class="vz-btn"><i class="bi bi-plus-lg"></i> Add business</a>
+  </span>
 </div>
 
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-{% if notice %}<div class="alert alert-success">{{ notice }}</div>{% endif %}
+{% if error %}<div class="vz-flash err" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="vz-flash ok" role="status">{{ notice }}</div>{% endif %}
 
-<div class="filter-bar">
-  <input type="text" class="form-control-verzio" style="max-width:260px;" placeholder="Search businesses…" data-table-search="#businesses-table">
+<div class="vz-tools">
+  <input type="search" id="bizSearch" class="vz-input" placeholder="Search name or number" aria-label="Search businesses">
+  <span role="group" aria-label="Filter" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="vz-chip" data-filter="all" aria-pressed="true">All<em>{{ counts.all }}</em></button>
+    <button type="button" class="vz-chip" data-filter="attention" aria-pressed="false">Needs attention<em>{{ counts.attention }}</em></button>
+    <button type="button" class="vz-chip" data-filter="pilot" aria-pressed="false">On pilot<em>{{ counts.pilot }}</em></button>
+    <button type="button" class="vz-chip" data-filter="paying" aria-pressed="false">Paying<em>{{ counts.paying }}</em></button>
+  </span>
+  <span class="vz-seg" role="group" aria-label="View">
+    <button type="button" data-view="cards" aria-pressed="true">Cards</button>
+    <button type="button" data-view="table" aria-pressed="false">Table</button>
+  </span>
 </div>
 
-<div class="table-verzio-wrap" id="businesses-table">
-  <table class="table table-verzio align-middle mb-0">
-    <thead>
-      <tr>
-        <th>Business Name</th>
-        <th>Manager</th>
-        <th>Status</th>
-        <th class="text-end">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for b in businesses %}
-      <tr>
-        <td>
-          <div class="table-entity">
-            <div class="table-avatar">{{ b.name[:2]|upper }}</div>
-            <a href="/admin/businesses/{{ b.id }}/edit">
-                {{ b.name }}
-            </a>
-          </div>
-        </td>
-        <td class="cell-secondary">{{ b.manager_phone_number }}</td>
-        <td>
-            {% if b.is_active %}
-                <span class="status-badge status-active">
-                    <span class="dot"></span>Active
-                </span>
-            {% else %}
-                <span class="status-badge status-inactive">
-                    <span class="dot"></span>Inactive
-                </span>
-            {% endif %}
-        </td>
-        <td class="text-end">
-          <div class="d-flex align-items-center justify-content-end gap-2">
-            <form method="post"
-                  action="/admin/businesses/{{ b.id }}/impersonate"
-                  target="_blank"
-                  class="m-0 d-inline-flex">
-              <button type="submit" class="btn btn-sm btn-outline-primary">
-                Log in as Owner
-              </button>
-            </form>
+{% macro actions(r, full=True) %}
+<div class="vz-actions">
+  <a class="vz-act" href="/admin/businesses/{{ r.biz.id }}/edit">Open</a>
+  <form method="post" action="/admin/businesses/{{ r.biz.id }}/impersonate" target="_blank"><button type="submit" class="vz-act">Log in as owner</button></form>
+  <a class="vz-act {{ 'danger' if r.state == 'offline' }}" href="/admin/whatsapp/{{ r.biz.id }}">{{ 'WhatsApp offline' if r.state == 'offline' else 'WhatsApp' }}</a>
+  {% if full %}
+  <form method="post" action="/admin/businesses/{{ r.biz.id }}/reset-password" onsubmit="return confirm('Create a one-time password reset link for this owner?');"><button type="submit" class="vz-act">Reset password</button></form>
+  <form method="post" action="/admin/businesses/{{ r.biz.id }}/toggle-active" onsubmit="return confirm('{{ 'Deactivate' if r.biz.is_active else 'Activate' }} {{ r.biz.name|e }}?');"><button type="submit" class="vz-act" aria-label="{{ 'Deactivate' if r.biz.is_active else 'Activate' }} {{ r.biz.name }}">{{ 'Deactivate' if r.biz.is_active else 'Activate' }}</button></form>
+  <form method="post" action="/admin/businesses/{{ r.biz.id }}/delete" onsubmit="return confirm('Permanently delete {{ r.biz.name|e }}? Only works if it has no bookings and no connected WhatsApp number.');"><button type="submit" class="vz-act danger" aria-label="Delete {{ r.biz.name }}">Delete</button></form>
+  {% endif %}
+</div>
+{% endmacro %}
 
-            <form method="post" action="/admin/businesses/{{ b.id }}/reset-password" class="m-0 d-inline-flex"
-                  onsubmit="return confirm('Create a one-time password reset link for this owner?');">
-              <button type="submit" class="btn btn-sm btn-outline-secondary">Reset password</button>
-            </form>
+{% set badge = {'live': ('live', 'Live'), 'offline': ('offline', 'Offline'), 'waiting': ('waiting', 'Not connected'), 'off': ('muted', 'Deactivated')} %}
 
-            {% if b.whatsapp_offline %}
-            <a href="/admin/whatsapp/{{ b.id }}" class="btn btn-sm btn-danger" title="WhatsApp is offline: reconnect needed">
-              WhatsApp offline
-            </a>
-            {% else %}
-            <a href="/admin/whatsapp/{{ b.id }}" class="btn btn-sm btn-outline-success">
-              WhatsApp
-            </a>
-            {% endif %}
-
-            <a href="/admin/businesses/{{ b.id }}/edit" class="icon-btn" style="width:30px;height:30px;" aria-label="Edit {{ b.name }}">
-              <i class="bi bi-pencil"></i>
-            </a>
-
-            <form method="post"
-                  action="/admin/businesses/{{ b.id }}/delete"
-                  class="m-0 d-inline-flex"
-                  onsubmit="return confirm('Permanently delete {{ b.name|e }}? Only works if it has no bookings and no connected WhatsApp number.');">
-              <button type="submit" class="icon-btn" style="width:30px;height:30px;" aria-label="Delete {{ b.name }}" title="Delete">
-                <i class="bi bi-trash"></i>
-              </button>
-            </form>
-
-            <form method="post"
-                  action="/admin/businesses/{{ b.id }}/toggle-active"
-                  class="m-0 d-inline-flex">
-
-              <button
-                  type="submit"
-                  class="icon-btn"
-                  style="width:30px;height:30px;"
-                  aria-label="{% if b.is_active %}Deactivate Tenant{% else %}Activate Tenant{% endif %} {{ b.name }}">
-             
-
-                {% if b.is_active %}
-                    <i class="bi bi-play-fill"></i>
-                {% else %}
-                    <i class="bi bi-pause-fill"></i>
-                {% endif %}
-              </button>
-            </form>
-
-
-          </div>
-        </td>
-      </tr>
+<div id="cards" class="vz-bizgrid">
+  {% for r in rows %}
+  <article class="vz-biz" data-row data-money="{{ r.money }}" data-attention="{{ 1 if r.issues else 0 }}"
+           data-text="{{ (r.biz.name ~ ' ' ~ r.biz.manager_phone_number ~ ' ' ~ r.products ~ ' ' ~ r.kind)|lower }}">
+    <div class="top">
+      <div class="vz-av" aria-hidden="true">{{ r.initials }}</div>
+      <div style="flex:1;min-width:0">
+        <a class="name" href="/admin/businesses/{{ r.biz.id }}/edit">{{ r.biz.name }}</a>
+        <div class="sub">{{ r.products }}{% if r.type %} · {{ r.type }}{% endif %} · #{{ r.biz.id }}</div>
+      </div>
+      <span class="vz-badge {{ badge[r.state][0] }}">{{ badge[r.state][1] }}</span>
+    </div>
+    <div class="mid">
+      {% if r.pilot %}
+        <div style="display:flex;justify-content:space-between;font-size:14px"><b>Pilot · ₹{{ inr(r.pilot.earned) }} of ₹{{ inr(r.pilot.price) }}</b><span>{{ r.pilot.pct }}%</span></div>
+        <div class="vz-bar {{ r.pilot.state }}" style="margin:8px 0 6px"><i style="width:{{ r.pilot.bar }}%"></i></div>
+        <div class="sub">day {{ r.pilot.day }} of {{ r.pilot.total }} · {{ r.members }} member{{ "" if r.members == 1 else "s" }}</div>
       {% else %}
-      <tr>
-        <td colspan="4" class="text-center cell-muted py-5">
-          No businesses yet. <a href="/admin/new-business">Add your first business</a> to get started.
-        </td>
-      </tr>
-      {% endfor %}
+        <div style="font-size:14px"><b>{{ r.kind }}</b>{% if r.price %} · ₹{{ inr(r.price) }}{% endif %}</div>
+        <div class="sub">{% if r.paid_until %}paid until {{ r.paid_until.day }} {{ r.paid_until.strftime('%b %Y') }} · {% endif %}{{ r.members }} member{{ "" if r.members == 1 else "s" }}</div>
+      {% endif %}
+      <div style="margin-top:12px">{{ actions(r, False) }}</div>
+    </div>
+    <div class="strip {{ 'good' if not r.issues else ('bad' if r.state == 'offline' else 'warn') }}">
+      <span>{{ r.issues|join(' · ') if r.issues else 'All good' }}</span>
+    </div>
+  </article>
+  {% else %}
+  <p class="vz-empty">No businesses yet. <a href="/admin/new-business">Add your first business</a>.</p>
+  {% endfor %}
+</div>
+
+<div id="table" hidden>
+  <table class="vz-table" id="bizTable">
+    <thead><tr>
+      <th data-sort="text">Business</th><th data-sort="text">Products</th><th data-sort="text">WhatsApp</th>
+      <th data-sort="text">Plan</th><th data-sort="num">Price</th><th data-sort="num">Members</th><th>Attention</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr data-row data-money="{{ r.money }}" data-attention="{{ 1 if r.issues else 0 }}"
+        data-text="{{ (r.biz.name ~ ' ' ~ r.biz.manager_phone_number ~ ' ' ~ r.products ~ ' ' ~ r.kind)|lower }}">
+      <td data-v="{{ r.biz.name|lower }}"><a href="/admin/businesses/{{ r.biz.id }}/edit"><b>{{ r.biz.name }}</b></a><div style="color:#5d6a65;font-size:12px">#{{ r.biz.id }} · +{{ r.biz.manager_phone_number }}</div></td>
+      <td data-v="{{ r.products }}">{{ r.products }}</td>
+      <td data-v="{{ r.state }}"><span class="vz-badge {{ badge[r.state][0] }}">{{ badge[r.state][1] }}</span></td>
+      <td data-v="{{ r.kind }}">{{ r.kind }}{% if r.pilot %} · {{ r.pilot.pct }}%{% endif %}</td>
+      <td data-v="{{ r.price or 0 }}">{{ '₹' ~ inr(r.price) if r.price else '—' }}</td>
+      <td data-v="{{ r.members }}">{{ r.members }}</td>
+      <td style="font-size:13px;color:{{ '#8a3214' if r.issues else '#1f5e3a' }}">{{ r.issues|join(' · ') if r.issues else 'All good' }}</td>
+      <td>{{ actions(r) }}</td>
+    </tr>
+    {% endfor %}
     </tbody>
   </table>
 </div>
+<p id="noMatch" class="vz-empty" hidden>No business matches.</p>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var search = document.getElementById("bizSearch"), filter = "all";
+  var view = "cards";
+  try { view = localStorage.getItem("vz-biz-view") || "cards"; } catch (e) {}
+  function apply() {
+    var q = search.value.trim().toLowerCase(), shown = 0;
+    document.querySelectorAll("[data-row]").forEach(function (el) {
+      var ok = (!q || el.dataset.text.indexOf(q) !== -1) &&
+               (filter === "all" || (filter === "attention" ? el.dataset.attention === "1" : el.dataset.money === filter));
+      el.hidden = !ok;
+      if (ok && el.closest("#" + view)) shown++;
+    });
+    document.getElementById("noMatch").hidden = shown > 0 || !document.querySelector("[data-row]");
+  }
+  function setView(v) {
+    view = v;
+    document.getElementById("cards").hidden = v !== "cards";
+    document.getElementById("table").hidden = v !== "table";
+    document.querySelectorAll("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.view === v); });
+    try { localStorage.setItem("vz-biz-view", v); } catch (e) {}
+    apply();
+  }
+  search.addEventListener("input", apply);
+  document.querySelectorAll("[data-filter]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      filter = b.dataset.filter;
+      document.querySelectorAll("[data-filter]").forEach(function (o) { o.setAttribute("aria-pressed", o === b); });
+      apply();
+    });
+  });
+  document.querySelectorAll("[data-view]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.view); }); });
+  document.querySelectorAll("#bizTable th[data-sort]").forEach(function (th, i) {
+    var asc = true;
+    th.addEventListener("click", function () {
+      var body = th.closest("table").tBodies[0], rows = Array.prototype.slice.call(body.rows);
+      rows.sort(function (a, b) {
+        var x = a.cells[i].dataset.v || "", y = b.cells[i].dataset.v || "";
+        var r = th.dataset.sort === "num" ? (+x - +y) : x.localeCompare(y);
+        return asc ? r : -r;
+      });
+      asc = !asc;
+      rows.forEach(function (r) { body.appendChild(r); });
+    });
+  });
+  setView(view);
+})();
+</script>
 {% endblock %}

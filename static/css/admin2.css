@@ -72,3 +72,7 @@ table.t td{padding:16px 14px;border-top:1px solid var(--soft);vertical-align:mid
 .copy input{flex:1 1 280px}
 .sr{position:absolute;left:-9999px}
 @media (max-width:700px){.main{padding:24px 18px 40px}.grid2{grid-template-columns:1fr}h1.big{font-size:36px}.side{max-width:none}}
+.custom-price{margin-top:12px;font-size:14px}
+.custom-price summary{cursor:pointer;color:#7a5523;font-weight:600;list-style:none}
+.custom-price summary::before{content:"\270E  "}
+.custom-price summary small{color:#5d6a65;font-weight:400}

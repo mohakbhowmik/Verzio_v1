@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Verzio Studio{% endblock %}</title>
+    <link rel="icon" href="/static/img/verzio-mark.svg" type="image/svg+xml">
 
     <!-- Bootstrap 5 (Utility & Grid only) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -13,79 +14,69 @@
     <!-- Fonts: Inter for readability, JetBrains Mono for ID/Phone data -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..600&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Design System: White Background / Thin Borders / Accent Only -->
     <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/admin-skin.css') }}">
     
     {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="admin-skin">
 
     <div class="app-shell">
         
         <!-- ==================== SIDEBAR ==================== -->
         <aside class="sidebar">
             <div class="sidebar-brand">
-                Verzio Studio
+                <img class="brand-logo" src="{{ url_for('static', path='img/verzio-mark.svg') }}" alt="" width="46" height="41">
+                <div><div class="word">Verzio</div><div class="sub">CONTROL ROOM</div></div>
             </div>
 
             <nav class="sidebar-nav">
+                <div class="nav-group">TODAY</div>
                 <a href="/admin" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
-                    <i class="bi bi-compass"></i>
-                    <span>Overview</span>
+                    <i class="bi bi-compass"></i><span>Overview</span>
                 </a>
-
-                <a href="/admin/businesses" class="nav-item {% if active_page == 'businesses' %}active{% endif %}">
-                    <i class="bi bi-building"></i>
-                    <span>Businesses</span>
-                </a>
-
-                <a href="/admin/new-business" class="nav-item">
-                    <i class="bi bi-plus-circle"></i>
-                    <span>Add a business</span>
-                </a>
-
-                <a href="/admin/my" class="nav-item">
-                    <i class="bi bi-list-check"></i>
-                    <span>Setup tracker</span>
-                </a>
-
-                <a href="/admin/appointments" class="nav-item {% if active_page == 'appointments' %}active{% endif %}">
-                    <i class="bi bi-calendar3"></i>
-                    <span>Appointments</span>
-                </a>
-
-                <a href="/admin/subscriptions" class="nav-item {% if active_page == 'subscriptions' %}active{% endif %}">
-                    <i class="bi bi-receipt"></i>
-                    <span>Subscriptions</span>
-                </a>
-
                 <a href="/admin/messages" class="nav-item {% if active_page == 'messages' %}active{% endif %}">
-                    <i class="bi bi-chat-left-text"></i>
-                    <span>Messages</span>
+                    <i class="bi bi-chat-left-text"></i><span>Messages</span>
+                </a>
+                <a href="/admin/appointments" class="nav-item {% if active_page == 'appointments' %}active{% endif %}">
+                    <i class="bi bi-calendar3"></i><span>Appointments</span>
                 </a>
 
+                <div class="nav-group">CUSTOMERS</div>
+                <a href="/admin/businesses" class="nav-item {% if active_page == 'businesses' %}active{% endif %}">
+                    <i class="bi bi-building"></i><span>Businesses</span>
+                </a>
+                <a href="/admin/new-business" class="nav-item {% if active_page == 'new' %}active{% endif %}">
+                    <i class="bi bi-plus-circle"></i><span>Add a business</span>
+                </a>
+                <a href="/admin/my" class="nav-item {% if active_page == 'my' %}active{% endif %}">
+                    <i class="bi bi-list-check"></i><span>Setup tracker</span>
+                </a>
+                <a href="/admin/pilots" class="nav-item {% if active_page == 'pilots' %}active{% endif %}">
+                    <i class="bi bi-hourglass-split"></i><span>Pilots</span>
+                </a>
+                <a href="/admin/subscriptions" class="nav-item {% if active_page == 'subscriptions' %}active{% endif %}">
+                    <i class="bi bi-receipt"></i><span>Subscriptions</span>
+                </a>
                 <a href="/admin/products" class="nav-item {% if active_page == 'products' %}active{% endif %}">
-                    <i class="bi bi-grid"></i>
-                    <span>Products</span>
+                    <i class="bi bi-grid"></i><span>Products</span>
                 </a>
 
+                <div class="nav-group">TEAM &amp; SYSTEM</div>
+                <a href="/admin/staff" class="nav-item {% if active_page == 'staff' %}active{% endif %}">
+                    <i class="bi bi-people"></i><span>Staff</span>
+                </a>
                 <a href="/admin/system" class="nav-item {% if active_page == 'system' %}active{% endif %}">
-                    <i class="bi bi-terminal"></i>
-                    <span>System</span>
+                    <i class="bi bi-terminal"></i><span>System</span>
                 </a>
-
-                <a href="/admin/staff" class="nav-item">
-                    <i class="bi bi-people"></i>
-                    <span>Staff</span>
-                </a>
-
                 <a href="/admin/password" class="nav-item {% if active_page == 'password' %}active{% endif %}">
-                    <i class="bi bi-key"></i>
-                    <span>Password</span>
+                    <i class="bi bi-key"></i><span>Password</span>
                 </a>
             </nav>
+            <div class="sidebar-who"><b>Founder</b><br>Full access</div>
         </aside>
 
         <!-- ==================== MAIN COLUMN ==================== -->
@@ -97,18 +88,10 @@
                     <h1 class="page-current-title">{% block page_title %}Overview{% endblock %}</h1>
                 </div>
 
-                <div class="topbar-center">
-                    <div class="topbar-search">
-                        <i class="bi bi-search"></i>
-                        <input type="text" placeholder="Search data...">
-                    </div>
-                </div>
-
                 <div class="topbar-right">
                     <form method="post" action="/admin/logout" class="m-0">
                         <button type="submit" class="profile-trigger" style="border:0;background:transparent;cursor:pointer" title="Sign out of admin">
-                            <span class="mono">ADMIN</span>
-                            <span style="margin-left:8px">Log out</span>
+                            <span>Log out</span>
                             <i class="bi bi-box-arrow-right ms-1"></i>
                         </button>
                     </form>

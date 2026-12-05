@@ -44,11 +44,25 @@ async def messages_page(request: Request, db: Session = Depends(get_db)):
         "forwarded": m.forwarded,
     } for m in rows]
 
+    from datetime import datetime
+    now = datetime.utcnow()
+    day_start = (now + IST).replace(hour=0, minute=0, second=0, microsecond=0) - IST
+    week = now - timedelta(days=7)
+    base = db.query(CustomerMessage)
+    if business_id:
+        base = base.filter(CustomerMessage.business_id == business_id)
+    today_count = base.filter(CustomerMessage.created_at >= day_start).count()
+    week_total = base.filter(CustomerMessage.created_at >= week).count()
+    week_fwd = base.filter(CustomerMessage.created_at >= week, CustomerMessage.forwarded == True).count()  # noqa: E712
+    picked = names.get(business_id, "")
+
     return templates.TemplateResponse(
         request=request,
         name="admin_messages.html",
         context={
             "active_page": "messages",
+            "today_count": today_count, "week_total": week_total, "week_fwd": week_fwd,
+            "picked": picked,
             "messages": messages,
             "businesses": businesses,
             "business_id": business_id,

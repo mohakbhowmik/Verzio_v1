@@ -44,7 +44,7 @@ with TestClient(server.app) as c:
     db.commit()
 
     admin_pages = {
-        "/admin": ["Paused Spa", "test failure", "Businesses needing attention"],
+        "/admin": ["Paused Spa", "test failure", "Needs you"],
         "/admin/businesses": ["Glow Salon", "Add business", "WhatsApp"],
         "/admin/businesses/new": ["<form", 'name="break_start"'],
         f"/admin/businesses/{b.id}/edit": ["Glow Salon"],

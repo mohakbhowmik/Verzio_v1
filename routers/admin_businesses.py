@@ -17,6 +17,8 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from datetime import timedelta
+
 from database import get_db, Business, Owner
 from owner.owner_auth import create_session_token, hash_password, set_session_cookie
 from activity_log import log_event
@@ -118,31 +120,77 @@ def _form_context(biz: Business | None = None, error: str | None = None) -> dict
 
 @router.get("")
 async def list_businesses(request: Request, db: Session = Depends(get_db)):
+    import admin_data as A
+    from datetime import date as _date
+    from loyalty.models import LoyaltyMember
+    from sqlalchemy import func
+    from whatsapp_accounts import WhatsAppAccount
+    from whatsapp_client import normalize_phone
+    from routers.admin_pages import _renewal_dates
+
     businesses = db.query(Business).order_by(Business.name.asc()).all()
-    from whatsapp_health import WhatsAppHealth
-    offline = {h.business_id for h in db.query(WhatsAppHealth).filter(WhatsAppHealth.state == "offline").all()}
+    plans = A.plans_by_business(db)
+    wa = A.whatsapp_states(db)
+    products = A.products_of(db)
+    renewals = _renewal_dates(db)
+    accounts = {a.business_id: a for a in db.query(WhatsAppAccount).all()}
+    members = dict(db.query(LoyaltyMember.business_id, func.count(LoyaltyMember.id))
+                   .group_by(LoyaltyMember.business_id).all())
+    today = _date.today()
 
+    rows = []
     for b in businesses:
-        # UI helpers
-        b.initials = _business_initials(b.name)
-        b.whatsapp_offline = b.id in offline
-
+        plan = plans.get(b.id)
+        acct = accounts.get(b.id)
+        state = wa.get(b.id, "waiting")
+        issues = []
         if not b.is_active:
-            b.status_class = "status-inactive"
-            b.status_text = "Deactivated"
-        elif b.accepting_bookings:
-            b.status_class = "status-active"
-            b.status_text = "Accepting"
+            issues.append("Deactivated")
+        elif state == "offline":
+            issues.append("WhatsApp offline: reconnect needed")
+        elif state == "waiting":
+            issues.append("WhatsApp not connected yet")
+        if b.is_active and not b.accepting_bookings and "book" in products.get(b.id, set()):
+            issues.append("Bookings paused")
+        if acct is not None and acct.status == "connected" and not acct.templates_submitted:
+            issues.append("Message templates not submitted")
+        if acct is not None and acct.display_phone_number and \
+                normalize_phone(acct.display_phone_number) == normalize_phone(b.manager_phone_number):
+            issues.append("Manager number is the business's own number")
+        paid_until = renewals.get(b.id)
+        if plan is not None and plan.kind in ("monthly", "yearly") and paid_until and paid_until < today:
+            issues.append(f"Past paid-until ({paid_until.day} {paid_until:%b})")
+        pilot = A.pilot_progress(db, b, plan) if plan is not None and plan.kind == "pilot" else None
+        if pilot and pilot["state"] == "risk":
+            issues.append("Pilot behind on its guarantee")
+        if plan is None:
+            money = "none"
+        elif plan.kind == "pilot":
+            money = "pilot"
+        elif plan.kind in ("monthly", "yearly"):
+            money = "paying"
         else:
-            b.status_class = "status-inactive"
-            b.status_text = "Paused"
-
+            money = "test"
+        rows.append({
+            "biz": b, "initials": A.initials(b.name), "state": state if b.is_active else "off",
+            "products": A.product_label(products.get(b.id, set())), "plan": plan, "pilot": pilot,
+            "kind": A.KIND_LABELS.get(plan.kind, plan.kind.title()) if plan else "No plan",
+            "price": plan.price if plan else None, "paid_until": paid_until,
+            "members": members.get(b.id, 0), "issues": issues, "money": money,
+            "type": A.TYPE_LABELS.get(plan.business_type or "", "") if plan else "",
+        })
+    counts = {
+        "all": len(rows), "attention": sum(1 for r in rows if r["issues"]),
+        "pilot": sum(1 for r in rows if r["money"] == "pilot"), "paying": sum(1 for r in rows if r["money"] == "paying"),
+    }
     return templates.TemplateResponse(
         request=request,
         name="businesses.html",
         context={
             "active_page": "businesses",
-            "businesses": businesses,
+            "rows": rows,
+            "counts": counts,
+            "inr": A.rupees,
             "notice": request.query_params.get("notice", "")[:300],
             "error": request.query_params.get("error", "")[:300],
         },
@@ -246,8 +294,37 @@ async def edit_business_form(business_id: int, request: Request, db: Session = D
     return templates.TemplateResponse(
         request=request,
         name="business_form.html",
-        context=_form_context(biz=biz) | {"form_action": f"/admin/businesses/{biz.id}"},
+        context=_form_context(biz=biz, error=request.query_params.get("error", "")[:300] or None)
+        | {"form_action": f"/admin/businesses/{biz.id}", "notice": request.query_params.get("notice", "")[:200],
+                                          "glance": _glance(db, biz),
+                                          "ist": timedelta(hours=5, minutes=30)},
     )
+
+
+def _glance(db: Session, biz: Business) -> dict:
+    """Everything about one business at the top of its page (owner login, WhatsApp, plan, products)."""
+    import admin_data as A
+    from whatsapp_accounts import WhatsAppAccount
+    from whatsapp_health import WhatsAppHealth
+    from routers.admin_pages import _renewal_dates
+    owner = db.query(Owner).filter(Owner.business_id == biz.id).first()
+    acct = db.query(WhatsAppAccount).filter(WhatsAppAccount.business_id == biz.id).first()
+    health = db.get(WhatsAppHealth, biz.id)
+    plan = A.plans_by_business(db).get(biz.id)
+    email = owner.email if owner else ""
+    return {
+        "owner": owner,
+        "email": "" if email.endswith("@login.verzio.codes") else email,
+        "state": A.whatsapp_states(db).get(biz.id, "waiting") if biz.is_active else "off",
+        "acct": acct, "health": health, "plan": plan,
+        "kind": A.KIND_LABELS.get(plan.kind, plan.kind.title()) if plan else "No plan",
+        "pilot": A.pilot_progress(db, biz, plan) if plan is not None and plan.kind == "pilot" else None,
+        "custom": A.is_custom_price(plan), "list_price": A.list_price(plan),
+        "paid_until": _renewal_dates(db).get(biz.id),
+        "products": A.product_label(A.products_of(db).get(biz.id, set())),
+        "type": A.TYPE_LABELS.get(plan.business_type or "", "") if plan else "",
+        "inr": A.rupees,
+    }
 
 
 @router.post("/{business_id}")

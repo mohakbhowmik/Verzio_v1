@@ -28,7 +28,7 @@ from activity_log import log_event
 from database import Business, Owner, get_db
 from owner.owner_auth import hash_password
 from staff_access import (CHECKLIST, BusinessPlan, SetupChecklist, StaffBusiness, business_for,
-                          identity, visible_business_ids)
+                          identity, is_founder, visible_business_ids)
 from whatsapp_client import canonical_phone, is_real_phone, normalize_phone
 
 logger = logging.getLogger("VERZIO_ADMIN_ONBOARD")
@@ -121,7 +121,7 @@ def my_businesses(request: Request, db: Session = Depends(get_db)):
 def _blank_form() -> dict:
     return {"name": "", "kind": "cafe", "owner_name": "", "owner_phone": "", "owner_email": "",
             "product": "loyalty", "plan": "pilot", "avg_bill": "", "start_date": date.today().isoformat(),
-            "open": "09:00", "close": "21:00", "closed": []}
+            "open": "09:00", "close": "21:00", "closed": [], "custom_price": ""}
 
 
 @router.get("/new-business", response_class=HTMLResponse)
@@ -134,7 +134,8 @@ def new_business_page(request: Request):
 async def create_business(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
     f = {k: (form.get(k) or "").strip() for k in ("name", "kind", "owner_name", "owner_phone", "owner_email",
-                                                  "product", "plan", "avg_bill", "start_date", "open", "close")}
+                                                  "product", "plan", "avg_bill", "start_date", "open", "close",
+                                                  "custom_price")}
     f["closed"] = [d for d, _ in DAYS if form.get(f"closed_{d}") == "on"]
     f["kind"] = f["kind"] if f["kind"] in dict(TYPES) else "other"
     f["product"] = f["product"] if f["product"] in PRICES["pilot"] else "loyalty"
@@ -161,6 +162,15 @@ async def create_business(request: Request, db: Session = Depends(get_db)):
     if phone_taken and not f["owner_email"]:
         return fail("This WhatsApp number already logs in to another business. Add the owner's email "
                     "so they can log in to this one with it.", 1)
+
+    price = PRICES[f["plan"]][f["product"]]
+    if f["custom_price"] and is_founder(request):        # technicians always get the list price
+        try:
+            price = int(f["custom_price"].replace("₹", "").replace(",", ""))
+        except ValueError:
+            price = -1
+        if not 0 <= price <= 1000000:
+            return fail("Type the agreed price in rupees (e.g. 7000), or leave it empty for the list price.", 2)
 
     loyalty = f["product"] in ("loyalty", "both")
     avg_bill = None
@@ -206,7 +216,7 @@ async def create_business(request: Request, db: Session = Depends(get_db)):
                      password_hash=hash_password(secrets.token_urlsafe(24)), is_active=True))
         end = start + timedelta(days=90) if f["plan"] == "pilot" else None
         db.add(BusinessPlan(business_id=biz.id, kind=f["plan"], products=f["product"], business_type=f["kind"],
-                            price=PRICES[f["plan"]][f["product"]], start_date=start.isoformat(),
+                            price=price, start_date=start.isoformat(),
                             end_date=end.isoformat() if end else None, avg_bill=avg_bill, created_by=who["name"]))
         if who["staff_id"]:
             db.add(StaffBusiness(business_id=biz.id, staff_id=who["staff_id"]))
@@ -218,7 +228,7 @@ async def create_business(request: Request, db: Session = Depends(get_db)):
         return fail("That business couldn't be saved. Check the number and email, then try again.", 1)
 
     if loyalty:
-        _switch_on_loyalty(db, biz, f, start, avg_bill)
+        _switch_on_loyalty(db, biz, f, start, avg_bill, price)
 
     products = dict((k, l) for k, l, _ in PRODUCTS)[f["product"]]
     log_event(db=db, event_type="business_created", status="info",
@@ -228,7 +238,8 @@ async def create_business(request: Request, db: Session = Depends(get_db)):
     return RedirectResponse(url=f"/admin/new-business/{biz.id}", status_code=303)
 
 
-def _switch_on_loyalty(db: Session, biz: Business, f: dict, start: date, avg_bill: int | None) -> None:
+def _switch_on_loyalty(db: Session, biz: Business, f: dict, start: date, avg_bill: int | None,
+                       price: int | None = None) -> None:
     """Loyalty with ready-made rewards for the business type (owners can change them later)."""
     from loyalty import engine as L
     from loyalty.models import LoyaltyReward
@@ -242,7 +253,14 @@ def _switch_on_loyalty(db: Session, biz: Business, f: dict, start: date, avg_bil
     days = {"pilot": 90, "monthly": 30, "yearly": 365}.get(f["plan"])
     row.plan = "active" if days else "trial"
     row.paid_until = (start + timedelta(days=days)).isoformat() if days else None
-    row.monthly_amount = PRICES["monthly"]["loyalty"]
+    # What the owner's Results page compares against: the real monthly price (a yearly plan ÷ 12);
+    # pilots show the list monthly price they will move to after day 90.
+    if f["plan"] == "monthly" and price is not None:
+        row.monthly_amount = price
+    elif f["plan"] == "yearly" and price is not None:
+        row.monthly_amount = round(price / 12)
+    else:
+        row.monthly_amount = PRICES["monthly"]["loyalty"]
     if not db.query(LoyaltyReward).filter(LoyaltyReward.business_id == biz.id).first():
         # Welcome 10 + 10 a visit: the first reward arrives on the 3rd visit.
         db.add(LoyaltyReward(business_id=biz.id, name=FIRST_REWARD[f["kind"]], points=40))

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Pilots — Verzio{% endblock %}
+{% block page_title %}Pilots{% endblock %}
+
+{% block content %}
+<div class="vz-head">
+  <div>
+    <div class="vz-eyebrow">Pilots · 90 days · money-back guarantee</div>
+    <h1>Earning it back</h1>
+    <p>Every pilot, how much of its own price Verzio has earned back, and who needs a push before day 90.</p>
+  </div>
+  <a href="/admin/new-business" class="vz-btn"><i class="bi bi-plus-lg"></i> Start a pilot</a>
+</div>
+
+{% if err %}<div class="vz-flash err" role="alert">{{ err }}</div>{% endif %}
+{% if saved %}<div class="vz-flash ok" role="status">Pilot saved.</div>{% endif %}
+
+<section class="vz-hero" aria-label="Pilot fees">
+  <div>
+    <div class="k">PILOT FEES ON THE LINE</div>
+    <div class="v">₹{{ inr(collected) }}</div>
+    <div class="s">{{ running }} running{% if at_risk %} · ₹{{ inr(at_risk) }} at refund risk{% endif %}</div>
+  </div>
+</section>
+
+<div class="vz-stats">
+  <div class="vz-stat"><b>{{ on_track }}</b><span>On track</span><small>earning faster than the days pass</small></div>
+  <div class="vz-stat {{ 'warn' if risk }}"><b>{{ risk }}</b><span>Refund risk</span><small>behind pace</small></div>
+  <div class="vz-stat"><b>{{ ending }}</b><span>Ends in 14 days</span><small>book the renewal call</small></div>
+  <div class="vz-stat"><b>{% if best and best.p.price %}{{ '%.1f'|format(best.p.earned / best.p.price) }}×{% else %}—{% endif %}</b><span>Best result</span><small>{{ best.biz.name if best else 'no pilots yet' }}</small></div>
+</div>
+
+<section class="vz-card" aria-label="Pilots">
+  {% for r in rows %}
+  <div class="vz-pilot">
+    <div class="pct">{{ r.p.pct }}%</div>
+    <div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <b style="font-size:17px">{{ r.biz.name }}</b>
+        {% if r.p.custom %}<span class="vz-badge brass">Custom price · list ₹{{ inr(r.p.list_price) }}</span>{% endif %}
+      </div>
+      <div style="color:#5d6a65;font-size:13px;margin:2px 0 8px">Average bill ₹{{ inr(r.p.avg_bill) }} · {{ r.p.repeat }} repeat visits since {{ r.p.start.day }} {{ r.p.start.strftime('%b') }}</div>
+      <div class="vz-bar {{ r.p.state }}"><i style="width:{{ r.p.bar }}%"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px">
+        <span><b>₹{{ inr(r.p.earned) }}</b> of ₹{{ inr(r.p.price) }}</span>
+        <span>Day {{ r.p.day }} / {{ r.p.total }}</span>
+      </div>
+      <details style="margin-top:10px">
+        <summary class="vz-link" style="cursor:pointer">Change price, bill or start</summary>
+        <form method="post" action="/admin/pilots/{{ r.biz.id }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+          <label style="font-size:13px">Price (₹)<br><input class="vz-input" style="min-width:0;width:130px" name="price" value="{{ r.plan.price }}" inputmode="numeric"></label>
+          <label style="font-size:13px">Average bill (₹)<br><input class="vz-input" style="min-width:0;width:130px" name="avg_bill" value="{{ r.plan.avg_bill or '' }}" inputmode="numeric"></label>
+          <label style="font-size:13px">Started<br><input class="vz-input" style="min-width:0" type="date" name="start_date" value="{{ r.plan.start_date or '' }}"></label>
+          <button class="vz-btn small" type="submit">Save</button>
+        </form>
+      </details>
+    </div>
+    <div style="text-align:right;display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <span class="vz-badge {{ r.p.state }}">{{ r.p.label }}</span>
+      {% if r.p.state == 'cleared' %}<span style="font-size:13px;color:#5d6a65">Offer ₹{{ inr(monthly_list[r.plan.products]) }}/month</span>
+      {% elif r.p.state == 'risk' %}<span style="font-size:13px;color:#5d6a65">{{ r.p.days_left }} days left</span>
+      {% elif r.p.days_left <= 14 and r.p.state == 'ok' %}<span style="font-size:13px;color:#5d6a65">Ends in {{ r.p.days_left }} days</span>{% endif %}
+      <a class="vz-act" href="/admin/businesses/{{ r.biz.id }}/edit">Business</a>
+    </div>
+  </div>
+  {% else %}
+  <p class="vz-empty">No pilots yet. Add a business on the Pilot plan and it appears here.</p>
+  {% endfor %}
+  <p class="vz-note">Earned back = repeat visits since the pilot started × the average bill agreed when it was added. On track = at least the share of the price that matches the share of the 90 days gone. Each pilot is measured against its own price.</p>
+</section>
+{% endblock %}

@@ -168,6 +168,8 @@ app.middleware("http")(tables_guard)
 app.include_router(admin_security_router)
 app.include_router(admin_onboard_router)
 app.include_router(admin_staff_router)
+from routers.admin_pages import router as admin_pages_router
+app.include_router(admin_pages_router)
 app.include_router(business_router)
 app.include_router(services_router)
 app.include_router(system_router)
@@ -921,40 +923,5 @@ def health():
 
 @app.get("/admin", response_class=HTMLResponse)
 def admin_dashboard(request: Request, db: Session = Depends(get_db)):
-    active_business_count = db.query(Business).filter(Business.is_active == True).count()
-    total_business_count = db.query(Business).count()
-
-    needing_attention = (
-        db.query(Business)
-        .filter(or_(Business.is_active == False, Business.accepting_bookings == False))
-        .order_by(Business.name.asc())
-        .all()
-    )
-
-    since = datetime.utcnow() - timedelta(hours=24)
-    failed_events = (
-        db.query(ActivityEvent)
-        .filter(ActivityEvent.status == "error", ActivityEvent.created_at >= since)
-        .all()
-    )
-
-    recent_activity = (
-        db.query(ActivityEvent)
-        .filter(ActivityEvent.message.isnot(None))
-        .order_by(ActivityEvent.created_at.desc())
-        .limit(20)
-        .all()
-    )
-
-    return templates.TemplateResponse(
-        request=request,
-        name="dashboard.html",
-        context={
-            "active_page": "dashboard",
-            "active_business_count": active_business_count,
-            "total_business_count": total_business_count,
-            "needing_attention": needing_attention,
-            "failed_events": failed_events,
-            "recent_activity": recent_activity,
-        },
-    )
+    from routers.admin_pages import overview
+    return overview(request, db)

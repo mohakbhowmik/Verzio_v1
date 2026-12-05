@@ -26,6 +26,9 @@ os.environ.update(
     COOKIE_SECURE="false",
     WHATSAPP_TEMPLATES="on",
     PUBLIC_BASE_URL="https://verzio.codes",
+    # The basic Loyalty screens (rollout state before the Grow features reach a business).
+    # The full single Loyalty plan is tested in test_loyalty_plus.py.
+    LOYALTY_PLUS="919999999999",
 )
 sys.path.insert(0, os.getcwd())
 import re

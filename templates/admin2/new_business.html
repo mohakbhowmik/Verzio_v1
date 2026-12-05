@@ -52,7 +52,16 @@
           <small class="price" data-loyalty="{{ prices[key].loyalty }}" data-book="{{ prices[key].book }}" data-both="{{ prices[key].both }}">{% if prices[key].loyalty %}₹{{ '{:,}'.format(prices[key][f.product]) }}{% else %}Free{% endif %}</small>
           <small>{{ sub }}</small></span></label>
       {% endfor %}
-      </div></div>
+      </div>
+      {% if who.role == 'founder' %}
+      <details class="custom-price" {{ 'open' if f.custom_price }}>
+        <summary>Change price <small>· founder only</small></summary>
+        <label class="lbl" for="custom_price" style="margin-top:10px">Price agreed (₹)</label>
+        <input class="inp" id="custom_price" name="custom_price" value="{{ f.custom_price }}" inputmode="numeric" placeholder="e.g. 7000" style="max-width:220px">
+        <div class="hint">Leave empty for the list price. For a pilot, the guarantee is measured against this price.</div>
+      </details>
+      {% endif %}
+    </div>
     <div class="box grid2" id="pilotBox">
       <div id="billWrap"><label class="lbl" for="avg_bill">Average bill (₹)</label>
         <input class="inp" id="avg_bill" name="avg_bill" value="{{ f.avg_bill }}" inputmode="numeric" placeholder="450">

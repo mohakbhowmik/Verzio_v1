@@ -33,23 +33,38 @@ def _resolve_database_file() -> Path:
 
 @router.get("")
 def system_page(request: Request):
+    import os
+    import shutil
+    from datetime import datetime, timedelta
+
+    import backups
     db = SessionLocal()
 
     try:
         businesses = db.query(Business).count()
-
-        todays_appointments = (
-            db.query(Appointment)
-            .filter(Appointment.appointment_time >= date.today())
-            .count()
-        )
-
         recent_events = (
             db.query(ActivityEvent)
             .order_by(ActivityEvent.created_at.desc())
             .limit(50)
             .all()
         )
+        errors_24h = (db.query(ActivityEvent)
+                      .filter(ActivityEvent.status == "error",
+                              ActivityEvent.created_at >= datetime.utcnow() - timedelta(hours=24)).count())
+        try:
+            usage = shutil.disk_usage(str(_resolve_database_file().parent))
+            disk_free = round(usage.free / 1024 ** 3, 1)
+        except OSError:
+            disk_free = None
+        db_file = _resolve_database_file()
+        db_mb = round(db_file.stat().st_size / 1024 / 1024, 1) if db_file.exists() else None
+        credit = None
+        raw = (os.getenv("AZURE_CREDIT_ENDS") or "").strip()
+        if raw:
+            try:
+                credit = date.fromisoformat(raw)
+            except ValueError:
+                credit = None
 
         return templates.TemplateResponse(
             request=request,
@@ -57,8 +72,11 @@ def system_page(request: Request):
             context={
                 "active_page": "system",
                 "businesses": businesses,
-                "todays_appointments": todays_appointments,
                 "recent_events": recent_events,
+                "errors_24h": errors_24h,
+                "disk_free": disk_free, "db_mb": db_mb,
+                "backup": backups.status(), "credit": credit,
+                "ist": timedelta(hours=5, minutes=30),
                 "api_status": "Healthy",
                 "database_status": "Connected",
             },
@@ -66,6 +84,15 @@ def system_page(request: Request):
 
     finally:
         db.close()
+
+
+@router.get("/backup-latest")
+def latest_backup():
+    import backups
+    files = backups.list_backups()
+    if not files:
+        raise HTTPException(status_code=404, detail="No nightly backup yet.")
+    return FileResponse(path=str(files[0]), filename=files[0].name, media_type="application/x-sqlite3")
 
 
 @router.get("/backup-db")

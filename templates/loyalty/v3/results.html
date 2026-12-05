@@ -13,12 +13,27 @@
   </nav>
 </header>
 
+{% if v3.pilot %}
+{% set p = v3.pilot %}
+<section class="card" aria-label="Your pilot" style="margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:baseline">
+    <div>
+      <span class="eyebrow">Your pilot · day {{ p.day }} of {{ p.total }}</span>
+      <h2 style="margin:4px 0 0">₹{{ '{:,}'.format(p.earned) }} of ₹{{ '{:,}'.format(p.price) }} brought back</h2>
+    </div>
+    <b style="font-size:28px">{{ p.pct }}%</b>
+  </div>
+  <div style="height:10px;border-radius:999px;background:#efe6d6;overflow:hidden;margin:12px 0 8px"><i style="display:block;height:100%;width:{{ p.bar }}%;background:{{ '#1f6b45' if p.state == 'cleared' else '#c79a5a' }}"></i></div>
+  <p style="margin:0;font-size:14px;color:#5d6a65">{% if p.state == 'cleared' %}Verzio has already earned back its pilot price.{% else %}{{ p.days_left }} days left.{% endif %} Counted as {{ p.repeat }} repeat visits since {{ p.start.day }} {{ p.start.strftime('%b') }} × ₹{{ '{:,}'.format(p.avg_bill) }}, the average bill agreed at the start.</p>
+</section>
+{% endif %}
+
 <section class="hero" aria-label="Money brought back">
   <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 6px">
     <span class="when">Brought back in the last {{ r.days }} days</span>
     {% if r.extra_revenue is not none %}
     <strong class="big-money">₹{{ '{:,}'.format(r.extra_revenue) }}</strong>
-    <span style="font-size: 14px; color: #c9d6d0">{{ r.repeat }} repeat visits × ₹{{ '{:,}'.format(r.avg_bill) }} {{ 'average bill' if r.avg_from_bills else 'your average bill' }}{% if v3.plan_month %}. Verzio costs ₹{{ '{:,}'.format(v3.plan_month) }} a month.{% endif %}</span>
+    <span style="font-size: 14px; color: #c9d6d0">{{ r.repeat }} repeat visits × ₹{{ '{:,}'.format(r.avg_bill) }} {{ 'average bill' if r.avg_from_bills else 'your average bill' }}{% if v3.plan_month and not v3.pilot %}. Verzio costs ₹{{ '{:,}'.format(v3.plan_month) }} a month.{% endif %}</span>
     {% else %}
     <strong class="big-money">{{ r.repeat }}</strong>
     <span style="font-size: 14px; color: #c9d6d0">repeat visits. <a href="/owner/loyalty/grow#bill" style="color: #fff">Set your average bill</a> to see them in ₹.</span>

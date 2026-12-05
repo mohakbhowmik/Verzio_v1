@@ -1,11 +1,12 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from database import Business, Subscription, get_db
+from database import Business, PaymentRecord, Subscription, get_db
+from plans import GRACE_DAYS
 
 router = APIRouter(
     prefix="/admin/subscriptions",
@@ -84,9 +85,20 @@ def _latest_subscription_for_business(business: Business, db: Session) -> Subscr
 
 @router.get("")
 def subscriptions_page(request: Request, db: Session = Depends(get_db)):
-    businesses = db.query(Business).order_by(Business.name.asc()).all()
+    import admin_data as A
+    from routers.admin_pages import _renewal_dates
+    from loyalty.models import LoyaltySettings
 
-    subscription_rows = []
+    businesses = db.query(Business).order_by(Business.name.asc()).all()
+    plans = A.plans_by_business(db)
+    products = A.products_of(db)
+    renewals = _renewal_dates(db)
+    today = date.today()
+    last_paid = {}
+    for p in db.query(PaymentRecord).order_by(PaymentRecord.id.asc()).all():
+        last_paid[p.business_id] = p
+
+    subscription_rows, paying, pilots_done = [], [], []
     for business in businesses:
         subscription = _latest_subscription_for_business(business, db)
         expiry_date = _format_expiry_date(subscription.next_billing_date) if subscription else None
@@ -98,6 +110,36 @@ def subscriptions_page(request: Request, db: Session = Depends(get_db)):
             "expiry_date": expiry_date,
             "status_label": _subscription_status(subscription, expiry_date),
         })
+        plan = plans.get(business.id)
+        if plan is None:
+            continue
+        due = renewals.get(business.id)
+        if plan.kind in ("monthly", "yearly"):
+            if due is None:
+                state, label = "warn", "No paid-until date"
+            elif due < today - timedelta(days=GRACE_DAYS):
+                state, label = "offline", "Lapsed"
+            elif due < today:
+                state, label = "warn", "In grace"
+            elif due <= today + timedelta(days=7):
+                state, label = "brass", "Renews soon"
+            else:
+                state, label = "live", "Active"
+            paying.append({"biz": business, "plan": plan, "due": due, "state": state, "label": label,
+                           "products": A.product_label(products.get(business.id, set())),
+                           "monthly": A.monthly_value(plan), "last": last_paid.get(business.id),
+                           "custom": A.is_custom_price(plan), "list_price": A.list_price(plan)})
+        elif plan.kind == "pilot":
+            p = A.pilot_progress(db, business, plan)
+            if p and p["days_left"] <= 21:
+                pilots_done.append({"biz": business, "plan": plan, "p": p,
+                                    "monthly_price": A.LIST_PRICES["monthly"].get(plan.products, 0),
+                                    "yearly_price": A.LIST_PRICES["yearly"].get(plan.products, 0)})
+    order = {"offline": 0, "warn": 1, "brass": 2, "live": 3}
+    paying.sort(key=lambda r: (order[r["state"]], r["due"] or today))
+    month_start = today.replace(day=1).isoformat()
+    converted = sum(1 for r in paying if (r["plan"].start_date or "") >= month_start
+                    and "converted" in (r["plan"].created_by or "").lower())
 
     return templates.TemplateResponse(
         request=request,
@@ -106,8 +148,120 @@ def subscriptions_page(request: Request, db: Session = Depends(get_db)):
             "active_page": "subscriptions",
             "subscription_rows": subscription_rows,
             "plan_options": PLAN_CHOICES,
+            "paying": paying, "pilots_done": pilots_done, "inr": A.rupees,
+            "mrr": sum(r["monthly"] for r in paying if r["state"] != "offline"),
+            "renew_soon": sum(1 for r in paying if r["state"] == "brass"),
+            "in_grace": sum(1 for r in paying if r["label"] == "In grace"),
+            "converted": converted, "today": today,
+            "saved": request.query_params.get("saved", "")[:100],
+            "err": request.query_params.get("err", "")[:200],
         }
     )
+
+
+def _extend(db: Session, business: Business, until: date) -> None:
+    """Move paid-until for every product the business has switched on."""
+    import admin_data as A
+    from loyalty import engine as L
+    on = A.products_of(db).get(business.id, set())
+    if "loyalty" in on:
+        row = L.ensure_settings(db, business)
+        row.paid_until = until.isoformat()
+        if row.plan != "suspended":
+            row.plan = "active"
+    if "tables" in on:
+        from tables.models import TablesSettings
+        t = db.query(TablesSettings).filter(TablesSettings.business_id == business.id).first()
+        if t is not None:
+            t.paid_until = until.isoformat()
+            if getattr(t, "plan", None) != "suspended":
+                t.plan = "active"
+    if "book" in on:
+        sub = _latest_subscription_for_business(business, db)
+        if sub is None:
+            sub = Subscription(business_id=business.id, plan="Pro", status="active")
+            db.add(sub)
+        sub.next_billing_date = until.isoformat()
+        if (sub.plan or "").lower() in ("", "trial", "suspended"):
+            sub.plan = "Pro"
+        sub.status = "active"
+
+
+@router.post("/{business_id}/payment")
+def record_payment(business_id: int, request: Request, db: Session = Depends(get_db),
+                   amount: str = Form(""), paid_on: str = Form(""), paid_until: str = Form(""),
+                   note: str = Form("")):
+    import admin_data as A
+    from activity_log import log_event
+    from staff_access import BusinessPlan, identity
+    business = db.get(Business, business_id)
+    if not business:
+        raise HTTPException(status_code=404, detail="Business not found.")
+    plan = db.get(BusinessPlan, business_id)
+    try:
+        value = int((amount or "").replace("₹", "").replace(",", "").strip())
+        paid_day = date.fromisoformat(paid_on) if paid_on.strip() else date.today()
+    except ValueError:
+        return RedirectResponse(url="/admin/subscriptions?err=Type+the+amount+in+whole+rupees.", status_code=303)
+    if not 0 < value <= 1000000:
+        return RedirectResponse(url="/admin/subscriptions?err=Type+the+amount+in+whole+rupees.", status_code=303)
+    current = A._d(_current_paid_until(db, business))
+    if paid_until.strip():
+        try:
+            until = date.fromisoformat(paid_until)
+        except ValueError:
+            return RedirectResponse(url="/admin/subscriptions?err=Paid-until+must+be+a+date.", status_code=303)
+    else:
+        base = max(current or paid_day, paid_day)
+        until = base + timedelta(days=365 if plan is not None and plan.kind == "yearly" else 30)
+    db.add(PaymentRecord(business_id=business_id, amount=float(value), paid_on=paid_day.isoformat(),
+                         status="paid", note=(note or "").strip()[:200] or None))
+    _extend(db, business, until)
+    db.commit()
+    log_event(db=db, event_type="payment_recorded", status="info", business_id=business_id,
+              message=f"{identity(request)['name']} recorded ₹{A.rupees(value)} from {business.name}; "
+                      f"paid until {until.isoformat()}")
+    return RedirectResponse(url=f"/admin/subscriptions?saved=payment", status_code=303)
+
+
+def _current_paid_until(db: Session, business: Business):
+    from routers.admin_pages import _renewal_dates
+    return _renewal_dates(db).get(business.id)
+
+
+@router.post("/{business_id}/convert")
+def convert_pilot(business_id: int, request: Request, db: Session = Depends(get_db),
+                  kind: str = Form("monthly"), price: str = Form("")):
+    """A pilot becomes a monthly or yearly plan. The owner's Results page then compares
+    against the real monthly price instead of the pilot."""
+    import admin_data as A
+    from activity_log import log_event
+    from loyalty import engine as L
+    from staff_access import BusinessPlan, identity, is_founder
+    business = db.get(Business, business_id)
+    plan = db.get(BusinessPlan, business_id)
+    if business is None or plan is None or plan.kind != "pilot":
+        return RedirectResponse(url="/admin/subscriptions", status_code=303)
+    kind = kind if kind in ("monthly", "yearly") else "monthly"
+    value = A.LIST_PRICES[kind].get(plan.products, 0)
+    if price.strip() and is_founder(request):
+        try:
+            value = int(price.replace("₹", "").replace(",", "").strip())
+        except ValueError:
+            return RedirectResponse(url="/admin/subscriptions?err=Type+the+price+in+whole+rupees.", status_code=303)
+    pilot_end = A._d(plan.end_date) or date.today()
+    plan.kind, plan.price = kind, value
+    plan.start_date = max(pilot_end, date.today()).isoformat()
+    plan.end_date = None
+    plan.created_by = f"{plan.created_by or ''} · converted from pilot".strip(" ·")[:120]
+    if plan.products in ("loyalty", "both"):
+        row = L.ensure_settings(db, business)
+        row.monthly_amount = value if kind == "monthly" else round(value / 12)
+    db.commit()
+    log_event(db=db, event_type="pilot_converted", status="info", business_id=business_id,
+              message=f"{identity(request)['name']} moved {business.name} from pilot to "
+                      f"{kind} at ₹{A.rupees(value)}")
+    return RedirectResponse(url="/admin/subscriptions?saved=converted", status_code=303)
 
 
 @router.post("/{business_id}")

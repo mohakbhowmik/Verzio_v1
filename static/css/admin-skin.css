@@ -1,0 +1,164 @@
+/* admin-skin.css: puts every older admin page (templates/base.html) into the new
+   admin look (templates/admin2/, admin2.css): emerald sidebar with the Verzio mark,
+   cream page, Fraunces headings, brass accents, rounder cards.
+   Scoped to body.admin-skin so the owner portal, which shares style.css, is untouched. */
+body.admin-skin {
+    --bg-main: #f6efe3;
+    --bg-sunken: #faf5ea;
+    --border-light: #ece2cf;
+    --border-subtle: #efe6d6;
+    --border-strong: #dccfb6;
+    --brass: #c79a5a;
+    --brass-soft: #f1ead9;
+    --text-muted: #5d6a65;
+    --radius-panel: 22px;
+    --radius-control: 12px;
+    --shadow-panel: none;
+    --font-display: 'Fraunces', Georgia, serif;
+    background: var(--bg-main);
+}
+
+/* Sidebar */
+body.admin-skin .sidebar {
+    background-color: #173b32;
+    background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px);
+    background-size: 14px 14px;
+    overflow-y: auto;
+}
+body.admin-skin .sidebar-brand { padding: 28px 22px 14px; gap: 12px; }
+body.admin-skin .sidebar-brand .mark {
+    width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--brass);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif; font-size: 22px; color: var(--brass); flex-shrink: 0;
+}
+body.admin-skin .sidebar-brand .word { font-family: 'Fraunces', serif; color: #fff; font-size: 24px; line-height: 1; }
+body.admin-skin .sidebar-brand .sub { color: var(--brass); font-size: 11px; letter-spacing: .14em; font-weight: 700; margin-top: 4px; }
+body.admin-skin .nav-group { font-size: 11px; letter-spacing: .12em; color: #8fa79c; font-weight: 700; padding: 16px 14px 6px; }
+body.admin-skin .nav-item { color: #d9e2dc; font-size: 15px; padding: 10px 14px; }
+body.admin-skin .nav-item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+body.admin-skin .nav-item.active { background: var(--brass); color: #173b32; font-weight: 600; }
+body.admin-skin .nav-item.active::before { display: none; }
+body.admin-skin .nav-item.active i { color: #173b32; }
+body.admin-skin .sidebar-who {
+    margin: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(0, 0, 0, .18);
+    color: #d9e2dc; font-size: 13px; line-height: 1.6;
+}
+body.admin-skin .sidebar-who b { color: #fff; font-weight: 600; }
+
+/* Top bar and page headers */
+body.admin-skin .topbar { background: rgba(246, 239, 227, .92); border-bottom: 1px solid var(--border-light); }
+body.admin-skin .page-eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7a5523; }
+body.admin-skin .page-title { font-weight: 300; font-size: 44px; color: #173b32; }
+body.admin-skin .content-container h1, body.admin-skin .content-container h2.section-title,
+body.admin-skin .content-container .section-title { font-family: 'Fraunces', serif; }
+
+/* Cards, tables, buttons */
+body.admin-skin .section-container, body.admin-skin .metric-card { border-color: var(--border-light); }
+body.admin-skin .metric-value { font-weight: 400; }
+body.admin-skin .table-verzio thead th { background: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+body.admin-skin .btn-verzio-primary { box-shadow: none; font-weight: 700; padding: 11px 18px; }
+body.admin-skin .btn-verzio-outline { border-color: var(--border-strong); }
+body.admin-skin .filter-pill.active { background: #173b32; border-color: #173b32; }
+body.admin-skin .avatar-initials { background: #e8dcc4; color: #5a4318; }
+body.admin-skin a:not(.btn-verzio-primary):not(.btn-verzio-outline):not(.nav-item):not(.btn) { color: #173b32; }
+body.admin-skin .sidebar a.nav-item { color: #d9e2dc; }
+body.admin-skin .sidebar a.nav-item.active { color: #173b32; }
+
+/* ---- Higher contrast (approved 5 Dec): deeper page, defined white cards, darker ink ---- */
+body.admin-skin { --bg-main: #ede3cf; --ink: #10201b; --line: #dccaa6; color: var(--ink); }
+body.admin-skin .topbar { background: rgba(237, 227, 207, .94); border-bottom-color: var(--line); }
+body.admin-skin .sidebar-brand .brand-logo { width: 46px; height: 41px; flex-shrink: 0; }
+body.admin-skin .section-container, body.admin-skin .metric-card, body.admin-skin .table-verzio-wrap {
+    background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(60, 40, 10, .06);
+}
+
+/* ---- Components for the redesigned pages ---- */
+.vz-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.vz-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #7a5523; }
+.vz-head h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 400; font-size: 40px; color: #173b32; margin: 6px 0 4px; line-height: 1.1; }
+.vz-head p { color: #5d6a65; margin: 0; max-width: 620px; font-size: 15px; }
+.vz-btn { display: inline-flex; align-items: center; gap: 6px; background: #173b32; color: #fff !important; border: 0; border-radius: 12px;
+    padding: 11px 18px; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; }
+.vz-btn:hover { background: #0f2a23; }
+.vz-btn.ghost { background: #fff; color: #173b32 !important; border: 1px solid var(--line); }
+.vz-btn.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+.vz-link { color: #7a5523 !important; font-weight: 600; font-size: 14px; text-decoration: none; }
+.vz-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px; box-shadow: 0 1px 2px rgba(60, 40, 10, .06); }
+.vz-card h2 { font-family: 'Fraunces', Georgia, serif; font-weight: 400; font-size: 24px; color: #173b32; margin: 0; }
+.vz-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.vz-hero { background: #173b32; color: #fff; border-radius: 22px; padding: 24px 28px; display: flex; gap: 28px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.vz-hero .k { font-size: 12px; letter-spacing: .12em; font-weight: 700; color: #c79a5a; }
+.vz-hero .v { font-family: 'Fraunces', Georgia, serif; font-size: 34px; line-height: 1.1; margin: 4px 0; }
+.vz-hero .s { color: #c9d6d0; font-size: 14px; }
+.vz-hero.alert { background: #6b2a14; }
+.vz-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.vz-stat { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(60, 40, 10, .06); }
+.vz-stat b { display: block; font-family: 'Hanken Grotesk', sans-serif; font-size: 30px; font-weight: 600; color: #10201b; line-height: 1.1; }
+.vz-stat span { display: block; font-weight: 600; font-size: 14px; margin-top: 4px; }
+.vz-stat small { color: #5d6a65; font-size: 13px; }
+.vz-stat.warn { border-color: #e2b47a; background: #fff8ec; }
+.vz-stat.bad { border-color: #e3a189; background: #fff1ec; }
+.vz-grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 1100px) { .vz-grid2 { grid-template-columns: 1fr; } }
+.vz-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.vz-badge.live, .vz-badge.ok, .vz-badge.cleared { background: #1f6b45; color: #fff; }
+.vz-badge.offline, .vz-badge.risk, .vz-badge.ended { background: #b3441e; color: #fff; }
+.vz-badge.waiting, .vz-badge.warn { background: #f3dfb9; color: #6a4410; }
+.vz-badge.muted { background: #efe6d6; color: #5d6a65; }
+.vz-badge.brass { background: #f1ead9; color: #7a5523; border: 1px solid #e2cfa6; }
+.vz-list { list-style: none; margin: 0; padding: 0; }
+.vz-list li { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid #efe6d6; }
+.vz-list li:first-child { border-top: 0; }
+.vz-list .t { font-weight: 600; }
+.vz-list .d { color: #5d6a65; font-size: 13px; }
+.vz-tag { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #b3441e; }
+.vz-tag.brass { color: #7a5523; }
+.vz-empty { color: #5d6a65; font-size: 14px; padding: 10px 0; }
+.vz-bar { height: 8px; border-radius: 999px; background: #efe6d6; overflow: hidden; }
+.vz-bar i { display: block; height: 100%; background: #c79a5a; border-radius: 999px; }
+.vz-bar.ok i, .vz-bar.cleared i { background: #1f6b45; }
+.vz-bar.risk i { background: #b3441e; }
+.vz-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.vz-input { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; min-width: 240px; }
+.vz-input:focus { outline: 2px solid #c79a5a; outline-offset: 1px; }
+.vz-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; color: #173b32; cursor: pointer; }
+.vz-chip[aria-pressed="true"] { background: #173b32; border-color: #173b32; color: #fff; }
+.vz-chip em { font-style: normal; opacity: .7; margin-left: 4px; }
+.vz-seg { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.vz-seg button { border: 0; background: transparent; padding: 8px 14px; font-size: 14px; font-weight: 600; color: #5d6a65; }
+.vz-seg button[aria-pressed="true"] { background: #173b32; color: #fff; }
+.vz-bizgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.vz-biz { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(60, 40, 10, .06); }
+.vz-biz .top { padding: 18px 20px 14px; display: flex; gap: 12px; align-items: flex-start; }
+.vz-av { width: 44px; height: 44px; border-radius: 14px; background: #e8dcc4; color: #5a4318; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.vz-biz .name { font-family: 'Fraunces', Georgia, serif; font-size: 21px; color: #173b32; text-decoration: none; line-height: 1.2; }
+.vz-biz .sub { color: #5d6a65; font-size: 13px; }
+.vz-biz .mid { padding: 0 20px 14px; }
+.vz-biz .strip { margin-top: auto; padding: 10px 20px; font-size: 13px; font-weight: 600; border-top: 1px solid #efe6d6; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.vz-biz .strip.good { background: #eaf4ee; color: #1f5e3a; }
+.vz-biz .strip.warn { background: #fdf1dc; color: #6a4410; }
+.vz-biz .strip.bad { background: #fbe6de; color: #8a3214; }
+.vz-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.vz-actions form { margin: 0; }
+.vz-act { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; color: #173b32 !important; text-decoration: none; cursor: pointer; }
+.vz-act.danger { color: #8a3214 !important; border-color: #e3a189; }
+.vz-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; font-size: 14px; }
+.vz-table th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #5d6a65; font-weight: 700; padding: 12px 16px; background: #faf5ea; text-align: left; cursor: default; }
+.vz-table th[data-sort] { cursor: pointer; }
+.vz-table th[data-sort]::after { content: " ↕"; opacity: .4; }
+.vz-table td { padding: 12px 16px; border-top: 1px solid #efe6d6; vertical-align: middle; }
+.vz-pilot { display: grid; grid-template-columns: 90px minmax(0, 1fr) 180px; gap: 20px; align-items: center; }
+.vz-pilot .pct { font-family: 'Fraunces', Georgia, serif; font-size: 34px; color: #173b32; }
+.vz-pilot + .vz-pilot { border-top: 1px solid #efe6d6; padding-top: 18px; margin-top: 18px; }
+.vz-note { color: #5d6a65; font-size: 13px; margin-top: 14px; }
+.vz-kv { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #efe6d6; font-size: 15px; }
+.vz-kv:first-of-type { border-top: 0; }
+.vz-kv > span:first-child { color: #5d6a65; }
+.vz-flash { border-radius: 14px; padding: 12px 16px; margin-bottom: 16px; font-weight: 600; }
+.vz-flash.ok { background: #eaf4ee; color: #1f5e3a; }
+.vz-flash.err { background: #fbe6de; color: #8a3214; }
+
+/* Plain form fields on older admin pages (Products, Business, Appointments) match the new look */
+body.admin-skin .content-container :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]), select, textarea):not(.vz-input):not(.form-control):not(.form-select):not(.form-control-verzio) {
+    border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px; font-size: 14px; color: var(--ink);
+}

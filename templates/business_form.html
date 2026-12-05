@@ -9,8 +9,68 @@
 {% endblock %}
 
 {% block content %}
+{% if glance %}
+{% set g = glance %}
+{% set badge = {'live': ('live', 'WhatsApp live'), 'offline': ('offline', 'WhatsApp offline'), 'waiting': ('waiting', 'Not connected'), 'off': ('muted', 'Deactivated')} %}
+<div class="vz-head">
+  <div>
+    <div class="vz-eyebrow">Business #{{ business.id }}{% if g.type %} · {{ g.type }}{% endif %} · {{ g.products }}</div>
+    <h1>{{ business.name }}</h1>
+    <p><span class="vz-badge {{ badge[g.state][0] }}">{{ badge[g.state][1] }}</span></p>
+  </div>
+  <div class="vz-actions">
+    <form method="post" action="/admin/businesses/{{ business.id }}/impersonate" target="_blank"><button type="submit" class="vz-btn small">Log in as owner</button></form>
+    <a class="vz-btn ghost small" href="/admin/whatsapp/{{ business.id }}">WhatsApp</a>
+    <a class="vz-btn ghost small" href="/admin/products">Products</a>
+  </div>
+</div>
+<div class="vz-stats" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+  <section class="vz-card" aria-label="Owner login">
+    <div class="vz-eyebrow" style="font-size:11px">Owner login</div>
+    {% if g.owner %}
+    <div class="vz-kv"><span>Name</span><b style="font-weight:600">{{ g.owner.full_name }}</b></div>
+    <div class="vz-kv"><span>Phone</span><b style="font-weight:600">{{ ('+' ~ g.owner.phone_number) if g.owner.phone_number else 'not set' }}</b></div>
+    <div class="vz-kv"><span>Email</span><b style="font-weight:600">{{ g.email or 'none (logs in with phone)' }}</b></div>
+    <form method="post" action="/admin/businesses/{{ business.id }}/reset-password" onsubmit="return confirm('Create a one-time password reset link for this owner?');" style="margin-top:8px"><button type="submit" class="vz-act">Make a set-password link</button></form>
+    {% else %}<p class="vz-empty">No owner login yet.</p>{% endif %}
+  </section>
+  <section class="vz-card" aria-label="WhatsApp">
+    <div class="vz-eyebrow" style="font-size:11px">WhatsApp</div>
+    <div class="vz-kv"><span>Number</span><b style="font-weight:600">{{ g.acct.display_phone_number if g.acct and g.acct.display_phone_number else '—' }}</b></div>
+    <div class="vz-kv"><span>Templates</span><b style="font-weight:600">{{ ('Submitted' if g.acct.templates_submitted else 'Not submitted') if g.acct else '—' }}</b></div>
+    <div class="vz-kv"><span>Last check</span><b style="font-weight:600">{{ (g.health.checked_at + ist).strftime('%d %b, %H:%M') if g.health and g.health.checked_at else '—' }}</b></div>
+    {% if g.health and g.health.reason and g.state == 'offline' %}<p class="vz-note" style="color:#8a3214">{{ g.health.reason }}</p>{% endif %}
+  </section>
+  <section class="vz-card" aria-label="Plan">
+    <div class="vz-eyebrow" style="font-size:11px">Plan</div>
+    <div class="vz-kv"><span>{{ g.kind }}</span><b style="font-weight:600">{{ ('₹' ~ g.inr(g.plan.price)) if g.plan else '—' }}{% if g.custom %} <small style="color:#7a5523">(list ₹{{ g.inr(g.list_price) }})</small>{% endif %}</b></div>
+    {% if g.pilot %}
+    <div class="vz-kv"><span>Earned back</span><b style="font-weight:600">₹{{ g.inr(g.pilot.earned) }} · {{ g.pilot.pct }}%</b></div>
+    <div class="vz-kv"><span>Day</span><b style="font-weight:600">{{ g.pilot.day }} of {{ g.pilot.total }} · <span class="vz-badge {{ g.pilot.state }}">{{ g.pilot.label }}</span></b></div>
+    {% else %}
+    <div class="vz-kv"><span>Paid until</span><b style="font-weight:600">{{ g.paid_until.strftime('%d %b %Y') if g.paid_until else '—' }}</b></div>
+    {% endif %}
+    {% if g.plan %}<a class="vz-link" href="{{ '/admin/pilots' if g.pilot else '/admin/subscriptions' }}">{{ 'Pilots' if g.pilot else 'Subscriptions' }} →</a>{% endif %}
+    <details style="margin-top:10px" {{ 'open' if not g.plan }}>
+      <summary class="vz-link" style="cursor:pointer">{{ 'Change plan' if g.plan else 'Set the plan' }}</summary>
+      <form method="post" action="/admin/plan/{{ business.id }}" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+        <label style="font-size:13px">Plan<select name="kind" class="vz-input" style="min-width:0;width:100%">
+          {% for k, l in (('pilot','Pilot'),('monthly','Monthly'),('yearly','Yearly'),('test','Test')) %}<option value="{{ k }}" {{ 'selected' if g.plan and g.plan.kind == k }}>{{ l }}</option>{% endfor %}</select></label>
+        <label style="font-size:13px">Products<select name="products" class="vz-input" style="min-width:0;width:100%">
+          {% for k, l in (('loyalty','Loyalty'),('book','Book'),('both','Book + Loyalty')) %}<option value="{{ k }}" {{ 'selected' if g.plan and g.plan.products == k }}>{{ l }}</option>{% endfor %}</select></label>
+        <label style="font-size:13px">Price ₹ <span style="color:#5d6a65">(empty = list)</span><input name="price" class="vz-input" style="min-width:0;width:100%" inputmode="numeric" value="{{ g.plan.price if g.plan else '' }}"></label>
+        <label style="font-size:13px">Starts<input type="date" name="start_date" class="vz-input" style="min-width:0;width:100%" value="{{ g.plan.start_date if g.plan else '' }}"></label>
+        <label style="font-size:13px">Average bill ₹ <span style="color:#5d6a65">(pilots)</span><input name="avg_bill" class="vz-input" style="min-width:0;width:100%" inputmode="numeric" value="{{ g.plan.avg_bill if g.plan and g.plan.avg_bill else '' }}"></label>
+        <div style="align-self:end"><button class="vz-btn small" type="submit">Save plan</button></div>
+      </form>
+    </details>
+  </section>
+</div>
+<h2 style="font-family:'Fraunces',serif;font-weight:400;color:#173b32;font-size:26px;margin:8px 0 14px">Settings</h2>
+{% endif %}
 <form action="{{ form_action }}" method="post">
 
+{% if notice %}<div class="vz-flash ok" role="status">{{ notice }}</div>{% endif %}
 {% if error %}
 <div class="alert alert-danger mb-4">
     {{ error }}
@@ -18,8 +78,8 @@
 {% endif %}
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h4 mb-0 fw-bold">{% if business %}Update Tenant Details{% else %}Register New Tenant{% endif %}</h1>
-            <p class="text-muted small mb-0">Configure core identity and booking logic for this business.</p>
+            {% if not glance %}<h1 class="h4 mb-0 fw-bold">{% if business %}Business settings{% else %}Add a business (advanced){% endif %}</h1>{% endif %}
+            <p class="text-muted small mb-0">Identity, hours and booking rules for this business.</p>
         </div>
         <div class="d-flex gap-2">
             <a href="/admin/businesses" class="btn-console-outline">Cancel</a>

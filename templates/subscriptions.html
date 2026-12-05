@@ -1,104 +1,114 @@
 {% extends "base.html" %}
 
-{% block title %}Subscriptions — Verzio Studio{% endblock %}
+{% block title %}Subscriptions — Verzio{% endblock %}
 {% block page_title %}Subscriptions{% endblock %}
 
 {% block content %}
-<div class="section-container">
-    <div class="section-head d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h2 class="section-title mb-0">Subscription Ledger</h2>
-        <span class="cell-muted">Manual plan and expiry management</span>
-    </div>
-
-    <div class="table-verzio-wrap">
-        <table class="table table-verzio align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Business</th>
-                    <th>Current Plan</th>
-                    <th>Status</th>
-                    <th>Expiry Date</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in subscription_rows %}
-                <tr>
-                    <td>
-                        <div class="fw-medium">{{ row.business.name }}</div>
-                        <div class="cell-muted mono" style="font-size: 11px;">ID: {{ row.business.id }}</div>
-                    </td>
-                    <td>
-                        <span class="status-badge status-active"><span class="dot"></span>{{ row.plan_type }}</span>
-                    </td>
-                    <td>
-                        {% if row.status_label == 'Expired' %}
-                        <span class="status-badge status-inactive"><span class="dot"></span>{{ row.status_label }}</span>
-                        {% elif row.status_label == 'Suspended' %}
-                        <span class="status-badge status-warning"><span class="dot"></span>{{ row.status_label }}</span>
-                        {% else %}
-                        <span class="status-badge status-active"><span class="dot"></span>{{ row.status_label }}</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if row.expiry_date %}
-                            {{ row.expiry_date.strftime('%Y-%m-%d') }}
-                        {% else %}
-                            <span class="cell-muted">No expiry set</span>
-                        {% endif %}
-                    </td>
-                    <td class="text-end">
-                        <button type="button"
-                                class="btn btn-sm btn-outline-primary"
-                                data-bs-toggle="modal"
-                                data-bs-target="#subscriptionModal{{ row.business.id }}">
-                            Update
-                        </button>
-
-                        <div class="modal fade" id="subscriptionModal{{ row.business.id }}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered modal-sm">
-                                <div class="modal-content">
-                                    <form method="post" action="/admin/subscriptions/{{ row.business.id }}">
-                                        <div class="modal-header py-2">
-                                            <h5 class="modal-title fs-6">Update {{ row.business.name }}</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body text-start">
-                                            <div class="mb-3">
-                                                <label class="form-label">Plan Type</label>
-                                                <select class="form-select form-select-sm" name="plan_type" required>
-                                                    {% for plan in plan_options %}
-                                                    <option value="{{ plan }}" {% if plan == row.plan_type %}selected{% endif %}>{{ plan }}</option>
-                                                    {% endfor %}
-                                                </select>
-                                            </div>
-                                            <div class="mb-0">
-                                                <label class="form-label">Expiry Date</label>
-                                                <input type="date"
-                                                       class="form-control form-control-sm"
-                                                       name="expiry_date"
-                                                       value="{% if row.expiry_date %}{{ row.expiry_date.strftime('%Y-%m-%d') }}{% endif %}">
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer py-2">
-                                            <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
-                                            <button type="submit" class="btn btn-sm btn-primary">Save changes</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5" class="text-center cell-muted py-5">
-                        No businesses found.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+<div class="vz-head">
+  <div>
+    <div class="vz-eyebrow">Subscriptions · monthly &amp; yearly</div>
+    <h1>Keeping it</h1>
+    <p>Recurring money: who pays, when it renews, and who has slipped past paid-until.</p>
+  </div>
 </div>
+
+{% if err %}<div class="vz-flash err" role="alert">{{ err }}</div>{% endif %}
+{% if saved == 'payment' %}<div class="vz-flash ok" role="status">Payment recorded and paid-until moved.</div>
+{% elif saved == 'converted' %}<div class="vz-flash ok" role="status">Pilot moved to a paid plan. Record the first payment when it arrives.</div>{% endif %}
+
+<section class="vz-hero" aria-label="Monthly recurring revenue">
+  <div>
+    <div class="k">MONTHLY RECURRING REVENUE</div>
+    <div class="v">₹{{ inr(mrr) }}</div>
+    <div class="s">Yearly plans counted ÷ 12 · pilot fees not included · lapsed plans not counted</div>
+  </div>
+</section>
+
+<div class="vz-stats">
+  <div class="vz-stat"><b>{{ paying|length }}</b><span>Paying</span><small>monthly or yearly</small></div>
+  <div class="vz-stat {{ 'warn' if renew_soon }}"><b>{{ renew_soon }}</b><span>Renew in 7 days</span><small>send a reminder</small></div>
+  <div class="vz-stat {{ 'warn' if in_grace }}"><b>{{ in_grace }}</b><span>In grace</span><small>3 days after paid-until, then service stops</small></div>
+  <div class="vz-stat"><b>{{ converted }}</b><span>From pilots</span><small>converted this month</small></div>
+</div>
+
+{% if pilots_done %}
+<section class="vz-card" style="margin-bottom:18px" aria-labelledby="conv-h">
+  <div class="vz-card-head"><h2 id="conv-h">Pilots ending: move to a paid plan</h2></div>
+  <ul class="vz-list">
+    {% for r in pilots_done %}
+    <li style="flex-wrap:wrap">
+      <div>
+        <div class="t">{{ r.biz.name }} <span class="vz-badge {{ r.p.state }}" style="margin-left:6px">{{ r.p.label }}</span></div>
+        <div class="d">Pilot ends {{ r.p.end.day }} {{ r.p.end.strftime('%b') }} · ₹{{ inr(r.p.earned) }} of ₹{{ inr(r.p.price) }} earned back</div>
+      </div>
+      <form method="post" action="/admin/subscriptions/{{ r.biz.id }}/convert" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"
+            onsubmit="return confirm('Move {{ r.biz.name|e }} from pilot to the chosen plan?');">
+        <select name="kind" class="vz-input" style="min-width:0" aria-label="Plan">
+          <option value="monthly">Monthly · ₹{{ inr(r.monthly_price) }}</option>
+          <option value="yearly">Yearly · ₹{{ inr(r.yearly_price) }}</option>
+        </select>
+        <input name="price" class="vz-input" style="min-width:0;width:130px" inputmode="numeric" placeholder="Other price" aria-label="Other price (founder only)">
+        <button class="vz-btn small" type="submit">Convert</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="vz-card" style="margin-bottom:18px" aria-labelledby="pay-h">
+  <div class="vz-card-head"><h2 id="pay-h">Paying businesses</h2></div>
+  {% for r in paying %}
+  <div style="display:grid;grid-template-columns:44px minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:center;padding:14px 0;{{ 'border-top:1px solid #efe6d6' if not loop.first }}">
+    <div class="vz-av" aria-hidden="true">{{ r.biz.name[:2]|upper }}</div>
+    <div><b>{{ r.biz.name }}</b><div class="d" style="color:#5d6a65;font-size:13px">{{ r.products }}{% if r.custom %} · custom price{% endif %}</div></div>
+    <div><div class="vz-eyebrow" style="font-size:11px">Plan</div>{{ r.plan.kind|title }}</div>
+    <div><div class="vz-eyebrow" style="font-size:11px">Price</div>₹{{ inr(r.plan.price) }}</div>
+    <div><div class="vz-eyebrow" style="font-size:11px">Paid until</div>{% if r.due %}{{ r.due.day }} {{ r.due.strftime('%b %Y') }}{% else %}—{% endif %}
+      {% if r.last %}<div style="font-size:12px;color:#5d6a65">last ₹{{ inr(r.last.amount) }} on {{ r.last.paid_on }}</div>{% endif %}</div>
+    <div style="text-align:right"><span class="vz-badge {{ r.state }}">{{ r.label }}</span></div>
+    <details style="grid-column:2 / -1">
+      <summary class="vz-link" style="cursor:pointer">Record a payment</summary>
+      <form method="post" action="/admin/subscriptions/{{ r.biz.id }}/payment" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+        <label style="font-size:13px">Amount (₹)<br><input class="vz-input" style="min-width:0;width:130px" name="amount" value="{{ r.plan.price }}" inputmode="numeric" required></label>
+        <label style="font-size:13px">Paid on<br><input class="vz-input" style="min-width:0" type="date" name="paid_on" value="{{ today.isoformat() }}"></label>
+        <label style="font-size:13px">New paid-until <span style="color:#5d6a65">(empty = +{{ '1 year' if r.plan.kind == 'yearly' else '30 days' }})</span><br><input class="vz-input" style="min-width:0" type="date" name="paid_until"></label>
+        <label style="font-size:13px">Note<br><input class="vz-input" style="min-width:0;width:180px" name="note" placeholder="UPI ref, Razorpay id"></label>
+        <button class="vz-btn small" type="submit">Save payment</button>
+      </form>
+    </details>
+  </div>
+  {% else %}
+  <p class="vz-empty">No paying businesses yet. When a pilot ends, convert it above; new monthly or yearly businesses appear here when they're added.</p>
+  {% endfor %}
+  <p class="vz-note">Recording a payment moves paid-until for every product the business has switched on. Once the Razorpay webhook is built, payments will update paid-until on their own.</p>
+</section>
+
+<section class="vz-card" aria-labelledby="book-h">
+  <div class="vz-card-head"><h2 id="book-h">Verzio Book plans</h2><span style="color:#5d6a65;font-size:13px">Booking limits (Basic / Pro) and expiry</span></div>
+  <table class="vz-table">
+    <thead><tr><th>Business</th><th>Plan</th><th>Status</th><th>Expiry</th><th>Change</th></tr></thead>
+    <tbody>
+      {% for row in subscription_rows %}
+      <tr>
+        <td><b>{{ row.business.name }}</b><div style="color:#5d6a65;font-size:12px">#{{ row.business.id }}</div></td>
+        <td>{{ row.plan_type }}</td>
+        <td><span class="vz-badge {{ 'offline' if row.status_label == 'Expired' else ('warn' if row.status_label == 'Suspended' else 'muted') }}">{{ row.status_label }}</span></td>
+        <td>{{ row.expiry_date.strftime('%d %b %Y') if row.expiry_date else '—' }}</td>
+        <td>
+          <form method="post" action="/admin/subscriptions/{{ row.business.id }}" style="display:flex;gap:8px;flex-wrap:wrap">
+            <select class="vz-input" style="min-width:0" name="plan_type" aria-label="Plan for {{ row.business.name }}">
+              {% for plan in plan_options %}<option value="{{ plan }}" {% if plan == row.plan_type %}selected{% endif %}>{{ plan }}</option>{% endfor %}
+            </select>
+            <input type="date" class="vz-input" style="min-width:0" name="expiry_date" aria-label="Expiry for {{ row.business.name }}" value="{{ row.expiry_date.strftime('%Y-%m-%d') if row.expiry_date else '' }}">
+            <button type="submit" class="vz-act">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="vz-empty">No business has Verzio Book switched on.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
 {% endblock %}

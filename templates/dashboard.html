@@ -1,131 +1,108 @@
 {% extends "base.html" %}
 
-{% block title %}Overview — Verzio Studio{% endblock %}
+{% block title %}Overview — Verzio{% endblock %}
 {% block page_title %}Overview{% endblock %}
 
 {% block content %}
-<!-- ==================== TOP METRICS (Operational States) ==================== -->
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="metric-card">
-            <span class="metric-label">Active businesses</span>
-            <div class="d-flex align-items-baseline gap-2">
-                <span class="metric-value">{{ active_business_count }}</span>
-                <span class="cell-muted">/ {{ total_business_count }}</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="metric-card">
-            <span class="metric-label">Needing attention</span>
-            <div class="d-flex align-items-baseline gap-2">
-                <span class="metric-value {% if needing_attention %}text-danger{% endif %}">
-                    {{ needing_attention|length }}
-                </span>
-                <span class="cell-muted">status flags</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="metric-card">
-            <span class="metric-label">Failed webhooks (24h)</span>
-            <div class="d-flex align-items-baseline gap-2">
-                <span class="metric-value {% if failed_events %}text-danger{% endif %}">
-                    {{ failed_events|length }}
-                </span>
-                <span class="cell-muted">errors</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="metric-card">
-            <span class="metric-label">System health</span>
-            <div class="d-flex align-items-center gap-2">
-                {% if failed_events %}
-                <span class="status-badge status-warning"><span class="dot"></span>Review Required</span>
-                {% else %}
-                <span class="status-badge status-active"><span class="dot"></span>Normal</span>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+<div class="vz-head">
+  <div>
+    <div class="vz-eyebrow">{{ today.strftime('%A') }}, {{ today.day }} {{ today.strftime('%B') }}</div>
+    <h1>{{ greeting }}.</h1>
+  </div>
+  <a href="/admin/new-business" class="vz-btn"><i class="bi bi-plus-lg"></i> Add business</a>
 </div>
 
-<div class="row g-3">
-    <!-- ==================== PRIMARY OPERATIONS TABLE ==================== -->
-    <div class="col-lg-8">
-        <div class="section-container">
-            <div class="section-head">
-                <h2 class="section-title">Businesses needing attention</h2>
-            </div>
+<section class="vz-hero {{ 'alert' if offline }}" aria-label="WhatsApp status">
+  <div>
+    <div class="k">ALL SYSTEMS</div>
+    <div class="v">{{ live_count }} of {{ active_count }} live</div>
+    <div class="s">{% if offline %}{{ offline|length }} offline: {{ offline|map(attribute='name')|join(', ') }}{% elif live_count == active_count %}Every active business is answering on WhatsApp{% else %}Nobody is offline{% endif %}{% if checked_ago %} · checked {{ checked_ago }}{% endif %}</div>
+  </div>
+  {% if active_count > live_count + offline|length %}
+  <div class="s">{{ active_count - live_count - offline|length }} not connected yet · <a href="/admin/my" style="color:#fff">Setup tracker</a></div>
+  {% endif %}
+</section>
 
-            <div class="table-verzio-wrap">
-                <table class="table table-verzio align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Business</th>
-                            <th>Status Flag</th>
-                            <th class="text-end">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for b in needing_attention %}
-                        <tr>
-                            <td>
-                                <div class="fw-medium">{{ b.name }}</div>
-                                <div class="cell-muted mono" style="font-size: 11px;">ID: {{ b.whatsapp_business_phone_number_id }}</div>
-                            </td>
-                            <td>
-                                {% if not b.is_active %}
-                                <span class="status-badge status-inactive"><span class="dot"></span>Inactive Account</span>
-                                {% elif not b.accepting_bookings %}
-                                <span class="status-badge status-pending"><span class="dot"></span>Bookings Paused</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <a href="/admin/businesses/{{ b.id }}/edit" class="btn-console-outline">Manage</a>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="3" class="text-center cell-muted py-5">
-                                All businesses are operating within normal parameters.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+<div class="vz-stats">
+  <div class="vz-stat {{ 'bad' if offline }}"><b>{{ offline|length }}</b><span>Offline now</span><small>WhatsApp checked every hour</small></div>
+  <div class="vz-stat {{ 'bad' if payment }}"><b>{{ payment|length }}</b><span>Payment issues</span><small>Meta 131042, last 7 days</small></div>
+  <div class="vz-stat"><b>{{ running|length }}</b><span>Pilots live</span><small>{{ ending|length }} end in 14 days</small></div>
+  <div class="vz-stat"><b>+{{ added_week }}</b><span>Added this week</span><small>by you and your team</small></div>
+  <div class="vz-stat"><b>₹{{ inr(mrr) }}</b><span>Monthly recurring</span><small>yearly ÷ 12 · pilots not counted</small></div>
+</div>
 
-    <!-- ==================== SECONDARY ACTIVITY FEED ==================== -->
-    <div class="col-lg-4">
-        <div class="section-container">
-            <div class="section-head">
-                <h2 class="section-title">Latest Events</h2>
-            </div>
-            
-            <div class="activity-feed">
-                {% for e in recent_activity %}
-                <div class="activity-item">
-                    <div class="d-flex justify-content-between align-items-start mb-1">
-                        <span class="activity-type mono">{{ e.event_type|replace("_", " ")|upper }}</span>
-                        <span class="activity-time mono">{{ e.created_at.strftime("%H:%M") }}</span>
-                    </div>
-                    <div class="activity-msg">{{ e.message[:100] }}{% if e.message|length > 100 %}...{% endif %}</div>
-                    {% if e.business %}
-                    <div class="activity-context">Ref: {{ e.business.name }}</div>
-                    {% endif %}
-                </div>
-                {% else %}
-                <div class="text-center cell-muted py-4">No recent activity logged.</div>
-                {% endfor %}
-            </div>
+<div class="vz-grid2">
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <section class="vz-card" aria-labelledby="needs-h">
+      <div class="vz-card-head"><h2 id="needs-h">Needs you</h2><a class="vz-link" href="/admin/system">Event log →</a></div>
+      {% if needs %}
+      <ul class="vz-list">
+        {% for n in needs %}
+        <li>
+          <div>
+            <div class="vz-tag {{ 'brass' if n.level in ('brass', 'muted') }}">{{ n.tag }}</div>
+            <div class="t">{{ n.title }}</div>
+            <div class="d">{{ n.detail }}</div>
+          </div>
+          <a class="vz-btn ghost small" href="{{ n.href }}">{{ n.cta }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vz-empty">Nothing needs you right now. Every business is live and nothing is overdue.</p>
+      {% endif %}
+    </section>
+
+    <section class="vz-card" aria-labelledby="team-h">
+      <div class="vz-card-head"><h2 id="team-h">Team activity</h2><a class="vz-link" href="/admin/staff">Staff →</a></div>
+      {% if team %}
+      <ul class="vz-list">
+        {% for e in team %}
+        <li><div><div class="t" style="font-weight:500">{{ e.message }}</div>{% if e.business_id and names.get(e.business_id) %}<div class="d">{{ names[e.business_id] }}</div>{% endif %}</div>
+          <span class="d" style="white-space:nowrap">{{ ago(e.created_at) }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vz-empty">When you or a technician adds a business or sends a connect link, it shows here.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <section class="vz-card" aria-labelledby="pil-h">
+      <div class="vz-card-head"><h2 id="pil-h">Pilots</h2><a class="vz-link" href="/admin/pilots">Open →</a></div>
+      {% for r in pilots %}
+      <div style="padding:10px 0;{{ 'border-top:1px solid #efe6d6' if not loop.first }}">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
+          <b>{{ r.biz.name }}</b><span class="vz-badge {{ r.p.state }}">{{ r.p.label }}</span>
         </div>
-    </div>
+        <div class="vz-bar {{ r.p.state }}" style="margin:8px 0 6px"><i style="width:{{ r.p.bar }}%"></i></div>
+        <div class="d" style="color:#5d6a65;font-size:13px">₹{{ inr(r.p.earned) }} of ₹{{ inr(r.p.price) }} · day {{ r.p.day }}/{{ r.p.total }}</div>
+      </div>
+      {% else %}
+      <p class="vz-empty">No pilots yet.</p>
+      {% endfor %}
+    </section>
+
+    <section class="vz-card" aria-labelledby="ren-h">
+      <div class="vz-card-head"><h2 id="ren-h">Renewals</h2><a class="vz-link" href="/admin/subscriptions">Open →</a></div>
+      {% for d, b in upcoming %}
+      <div class="vz-kv"><span>{{ b.name }}</span><b>{{ d.day }} {{ d.strftime('%b') }}</b></div>
+      {% else %}
+      <p class="vz-empty">Nothing renews in the next 30 days.</p>
+      {% endfor %}
+    </section>
+
+    <section class="vz-card" aria-labelledby="rec-h">
+      <div class="vz-card-head"><h2 id="rec-h">Latest events</h2></div>
+      <ul class="vz-list">
+        {% for e in recent %}
+        <li><span class="d" style="color:#10201b;font-size:14px">{{ e.message }}</span><span class="d" style="white-space:nowrap">{{ ago(e.created_at) }}</span></li>
+        {% else %}
+        <li class="vz-empty">No events yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
 </div>
 {% endblock %}

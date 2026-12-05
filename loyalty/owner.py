@@ -50,7 +50,7 @@ ENTRY_LABELS = {"visit": "Visit (QR)", "welcome": "Welcome bonus", "manual": "Vi
 NOTE_KINDS = ("claim", "streak_daily", "streak_weekly", "bill", "referral", "visit")
 
 
-PLUS_OFF = "That's part of Loyalty Plus, which isn't on for your business yet."
+PLUS_OFF = "That part of Verzio Loyalty isn't switched on for your business yet."
 
 PAGES = {"": "Dashboard", "rewards": "Rewards", "customers": "Customers", "grow": "Grow",
          "results": "Results", "settings": "Settings"}
@@ -587,7 +587,7 @@ async def save_grow(
     settings.review_on, settings.review_link, settings.review_after = _on(review_on), link or None, rafter
     settings.summary_on = _on(summary_on)
     db.commit()
-    log_event(db=db, event_type="loyalty_grow_saved", status="info", message="Loyalty Plus settings saved",
+    log_event(db=db, event_type="loyalty_grow_saved", status="info", message="Loyalty Grow settings saved",
               business_id=business.id)
     return _back(ok="Saved.", page="grow")
 

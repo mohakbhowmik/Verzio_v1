@@ -161,17 +161,19 @@ def qr_link(settings: LoyaltySettings) -> str | None:
 # ------------------------------------------------------------------------
 # Loyalty Plus switch (server-wide)
 # ------------------------------------------------------------------------
-# LOYALTY_PLUS in .env decides which businesses get Loyalty Plus at all:
-#   empty / unset   nobody (Loyalty works exactly as before for everyone)
-#   918262858396    only the business whose Loyalty WhatsApp number is this
-#                   (several numbers: comma-separated; 10-digit numbers get +91)
+# Since 5 Dec 2026 Loyalty is ONE plan: these features are part of Verzio Loyalty
+# for every business. LOYALTY_PLUS in .env is now only a temporary ROLLOUT switch:
+#   empty / unset   every business (the normal state)
 #   all             every business
-# Inside an allowed business each feature is still off until the owner switches it on.
+#   918262858396    only the business whose Loyalty WhatsApp number is this
+#                   (several numbers: comma-separated; 10-digit numbers get +91),
+#                   for trying new screens on Verzio Test before clients get them
+# Inside a business each feature is still off until the owner switches it on in Grow.
 
 def _plus_numbers() -> tuple[bool, set]:
     import os
     raw = (os.getenv("LOYALTY_PLUS") or "").strip()
-    if raw.lower() == "all":
+    if not raw or raw.lower() == "all":
         return True, set()
     return False, {canonical_phone(x.strip(), "Asia/Kolkata") for x in raw.split(",") if x.strip()}
 

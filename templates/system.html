@@ -1,120 +1,64 @@
 {% extends "base.html" %}
 
-{% block title %}System{% endblock %}
+{% block title %}System — Verzio{% endblock %}
 {% block page_title %}System{% endblock %}
 
 {% block content %}
-
-<div class="d-flex justify-content-end mb-3">
-	<a href="/admin/system/backup-db" class="btn btn-outline-primary btn-sm">
-		<i class="bi bi-download me-1"></i> Download DB Backup
-	</a>
+<div class="vz-head">
+  <div>
+    <div class="vz-eyebrow">System</div>
+    <h1>Under the hood</h1>
+    <p>Server, backups and the event log. Look here when something feels off.</p>
+  </div>
+  <span style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if backup.count %}<a href="/admin/system/backup-latest" class="vz-btn ghost"><i class="bi bi-download"></i> Latest nightly backup</a>{% endif %}
+    <a href="/admin/system/backup-db" class="vz-btn ghost"><i class="bi bi-download"></i> Database right now</a>
+  </span>
 </div>
 
-<div class="row mb-4">
+<section class="vz-hero {{ 'alert' if backup.stale and backup.count }}" aria-label="Status">
+  <div>
+    <div class="k">STATUS</div>
+    <div class="v">{{ 'Running normally' if not errors_24h else errors_24h ~ ' error' ~ ('s' if errors_24h != 1 else '') ~ ' in 24 h' }}</div>
+    <div class="s">API {{ api_status|lower }} · database {{ database_status|lower }} · {{ businesses }} businesses</div>
+  </div>
+</section>
 
-<div class="col-md-3">
-<div class="card">
-<div class="card-body">
-
-<h6>API</h6>
-
-<h4 class="text-success">
-{{ api_status }}
-</h4>
-
-</div>
-</div>
-</div>
-
-<div class="col-md-3">
-<div class="card">
-<div class="card-body">
-
-<h6>Database</h6>
-
-<h4 class="text-success">
-{{ database_status }}
-</h4>
-
-</div>
-</div>
+<div class="vz-stats">
+  <div class="vz-stat"><b>{{ api_status }}</b><span>API</span><small>this page loaded</small></div>
+  <div class="vz-stat"><b>{{ database_status }}</b><span>Database</span><small>{% if db_mb is not none %}{{ db_mb }} MB{% endif %}</small></div>
+  <div class="vz-stat {{ 'bad' if disk_free is not none and disk_free < 3 }}"><b>{{ disk_free if disk_free is not none else '—' }} GB</b><span>Disk free</span><small>below 3 GB: prune Docker's build cache</small></div>
+  <div class="vz-stat {{ 'bad' if backup.stale }}"><b>{{ backup.last_ist.strftime('%I:%M %p').lstrip('0') if backup.last_ist else 'None yet' }}</b><span>Last backup</span><small>{% if backup.last_ist %}{{ backup.last_ist.day }} {{ backup.last_ist.strftime('%b') }} · {% endif %}{{ backup.count }} of {{ backup.keep }} kept</small></div>
 </div>
 
-<div class="col-md-3">
-<div class="card">
-<div class="card-body">
+<div class="vz-grid2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+  <section class="vz-card" aria-labelledby="log-h">
+    <div class="vz-card-head"><h2 id="log-h">Event log</h2><span style="color:#5d6a65;font-size:13px">latest 50 · India time</span></div>
+    <table class="vz-table" style="border:0">
+      <thead><tr><th>Time</th><th>Type</th><th>Status</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for e in recent_events %}
+        {% set t = e.created_at + ist %}
+        <tr>
+          <td style="white-space:nowrap;color:#5d6a65;font-size:13px">{{ t.day }} {{ t.strftime('%b, %H:%M') }}</td>
+          <td style="font-weight:600">{{ e.event_type|replace('_', ' ')|capitalize }}</td>
+          <td><span class="vz-badge {{ 'offline' if e.status == 'error' else ('warn' if e.status == 'warning' else ('ok' if e.status == 'success' else 'muted')) }}">{{ e.status|capitalize }}</span></td>
+          <td>{{ e.message }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="vz-empty">No events yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
 
-<h6>Businesses</h6>
-
-<h3>{{ businesses }}</h3>
-
+  <section class="vz-card" aria-labelledby="srv-h" style="align-self:start">
+    <div class="vz-card-head"><h2 id="srv-h">Server</h2></div>
+    <div class="vz-kv"><span>Backups</span><b style="font-weight:600;color:{{ '#b3441e' if backup.stale else 'inherit' }}">{% if backup.last_ist %}Last: {{ backup.last_ist.day }} {{ backup.last_ist.strftime('%b %H:%M') }} · {{ backup.count }} kept{% else %}None yet{% endif %}</b></div>
+    <div class="vz-kv"><span>Backup copies</span><b style="font-weight:600">Nightly ~3 am · last {{ backup.keep }} kept</b></div>
+    {% if credit %}<div class="vz-kv"><span>Azure credit ends</span><b style="font-weight:600">{{ credit.day }} {{ credit.strftime('%b %Y') }}</b></div>{% endif %}
+    <p class="vz-note">Nightly backups stay on this server: they cover mistakes and a damaged database, not losing the server. Download the latest one now and then and keep it on your computer.</p>
+    {% if backup.stale %}<p class="vz-note" style="color:#8a3214;font-weight:600">{% if backup.count %}No backup in the last 26 hours. Check the event log.{% else %}The first backup runs after 3 am India time.{% endif %}</p>{% endif %}
+  </section>
 </div>
-</div>
-</div>
-
-<div class="col-md-3">
-<div class="card">
-<div class="card-body">
-
-<h6>Today's Appointments</h6>
-
-<h3>{{ todays_appointments }}</h3>
-
-</div>
-</div>
-</div>
-
-</div>
-
-<div class="card">
-
-<div class="card-header">
-
-Latest Activity
-
-</div>
-
-<table class="table">
-
-<thead>
-
-<tr>
-
-<th>Time</th>
-
-<th>Type</th>
-
-<th>Status</th>
-
-<th>Message</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-{% for e in recent_events %}
-
-<tr>
-
-<td>{{ e.created_at }}</td>
-
-<td>{{ e.event_type }}</td>
-
-<td>{{ e.status }}</td>
-
-<td>{{ e.message }}</td>
-
-</tr>
-
-{% endfor %}
-
-</tbody>
-
-</table>
-
-</div>
-
 {% endblock %}

@@ -181,9 +181,9 @@ with TestClient(server.app) as client:
           "repeat(4, 1fr)" in r.text and 'href="/owner/loyalty/settings"' in r.text)
     for path in ("/owner/loyalty/grow", "/owner/loyalty/results"):
         r = plain_owner.get(path, follow_redirects=False)
-        check(f"business not in LOYALTY_PLUS can't open {path}", r.status_code == 303 and "Loyalty+Plus" in r.headers["location"])
+        check(f"business not in LOYALTY_PLUS can't open {path}", r.status_code == 303 and "switched+on" in r.headers["location"])
     r = plain_owner.post("/owner/loyalty/grow", data=GROW, follow_redirects=False)
-    check("business not in LOYALTY_PLUS can't save Plus settings", "Loyalty+Plus" in r.headers["location"])
+    check("business not in LOYALTY_PLUS can't save Plus settings", "switched+on" in r.headers["location"])
     r = plain_owner.get("/owner/loyalty/settings")
     check("business not in LOYALTY_PLUS: Settings has no outlets or staff sections",
           'id="outlets"' not in r.text and 'action="/owner/loyalty/staff"' not in r.text)
@@ -252,7 +252,7 @@ with TestClient(server.app) as client:
     check("bill under ₹100 by phone: saved, 0 points, explained", "under+%E2%82%B9100" in r.headers["location"]
           and member(db, C).points == 70, r.headers["location"])
     r = plain_owner.post("/owner/loyalty/bill", data={"code": BILL, "amount": "500"}, follow_redirects=False)
-    check("a business without Loyalty Plus can't add bills", "Loyalty+Plus" in r.headers["location"], r.headers["location"])
+    check("a business without Loyalty Plus can't add bills", "switched+on" in r.headers["location"], r.headers["location"])
 
     # ------------------------------------------------------------------ double points
     r = owner.post("/owner/loyalty/boosts", data={"days": ["2"], "start": "15:00", "end": "18:00", "multiplier": "2"},
