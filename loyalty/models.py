@@ -55,6 +55,7 @@ class LoyaltySettings(Base):
     gold_bonus = Column(Integer, default=50, nullable=False)
     bill_points_on = Column(Boolean, default=False, nullable=False) # staff type the bill -> points per ₹100
     points_per_100 = Column(Integer, default=5, nullable=False)
+    max_bill = Column(Integer, default=5000, nullable=False)        # ₹, biggest single bill accepted (catches typos)
     birthday_on = Column(Boolean, default=False, nullable=False)
     birthday_points = Column(Integer, default=50, nullable=False)
     referral_on = Column(Boolean, default=False, nullable=False)
@@ -235,6 +236,7 @@ _ADDED_COLUMNS = {
         "gold_bonus": "INTEGER NOT NULL DEFAULT 50",
         "bill_points_on": "BOOLEAN NOT NULL DEFAULT 0",
         "points_per_100": "INTEGER NOT NULL DEFAULT 5",
+        "max_bill": "INTEGER NOT NULL DEFAULT 5000",
         "birthday_on": "BOOLEAN NOT NULL DEFAULT 0",
         "birthday_points": "INTEGER NOT NULL DEFAULT 50",
         "referral_on": "BOOLEAN NOT NULL DEFAULT 0",

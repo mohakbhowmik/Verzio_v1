@@ -77,11 +77,12 @@
       <div><h2><label for="g-bill">Points by bill amount</label></h2><span class="hint">After scanning, customers get a 4-digit bill code; staff type it with the bill on Today. Visit points still apply.</span></div>
       <input id="g-bill" class="switch" type="checkbox" name="bill_points_on" value="on" {% if settings.bill_points_on %}checked{% endif %}>
     </div>
-    <div class="fields" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+    <div class="fields" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
       <div class="field"><label for="g-p100">POINTS PER ₹100</label><input id="g-p100" class="input" name="points_per_100" inputmode="numeric" value="{{ settings.points_per_100 }}"></div>
       <div class="field"><label for="g-avg">YOUR AVERAGE BILL (₹)</label><input id="g-avg" class="input" name="avg_bill" inputmode="numeric" value="{{ settings.avg_bill }}"></div>
+      <div class="field"><label for="g-max">BIGGEST SINGLE BILL (₹)</label><input id="g-max" class="input" name="max_bill" inputmode="numeric" value="{{ settings.max_bill }}"></div>
     </div>
-    <p class="hint">The average bill is used on Results to estimate the money repeat visits bring in.</p>
+    <p class="hint">The average bill is used on Results to estimate the money repeat visits bring in. Bills above the biggest-bill limit are refused, so a typo like ₹45,000 instead of ₹450 can't give away points.</p>
     <div class="result"><b>{{ v3.r.bill_count }}</b><span>bills typed (₹{{ '{:,}'.format(v3.r.bill_total) }})</span></div>
   </article>
 

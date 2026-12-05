@@ -44,7 +44,10 @@
           <input id="g-p100" class="form-control-verzio" name="points_per_100" inputmode="numeric" value="{{ settings.points_per_100 }}"></div>
         <div><label for="g-avg">Your average bill (₹)</label>
           <input id="g-avg" class="form-control-verzio" name="avg_bill" inputmode="numeric" value="{{ settings.avg_bill }}"></div>
+        <div><label for="g-max">Biggest single bill (₹)</label>
+          <input id="g-max" class="form-control-verzio" name="max_bill" inputmode="numeric" value="{{ settings.max_bill }}"></div>
       </div>
+      <p class="loy-hint mt-2">Bills above this are refused, so a typo like ₹45,000 instead of ₹450 can't give away points.</p>
       <p class="loy-hint mt-2">The average bill is used on the Results page to estimate the money repeat visits bring in, until bills are typed.</p>
       <div class="loy-example">A ₹450 bill gives {{ (450 // 100) * settings.points_per_100 }} points (full ₹100s only).</div>
     </section>

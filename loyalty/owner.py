@@ -544,7 +544,7 @@ async def save_grow(
     request: Request, db: Session = Depends(get_db),
     tiers_on: str = Form(""), silver_visits: str = Form("5"), silver_bonus: str = Form("25"),
     gold_visits: str = Form("15"), gold_bonus: str = Form("50"),
-    bill_points_on: str = Form(""), points_per_100: str = Form("5"), avg_bill: str = Form("0"),
+    bill_points_on: str = Form(""), points_per_100: str = Form("5"), avg_bill: str = Form("0"), max_bill: str = Form(""),
     birthday_on: str = Form(""), birthday_points: str = Form("50"),
     referral_on: str = Form(""), referral_points: str = Form("30"),
     review_on: str = Form(""), review_link: str = Form(""), review_after: str = Form("3"),
@@ -563,6 +563,7 @@ async def save_grow(
         gb = L.clean_points(gold_bonus or "0", allow_zero=True)
         p100 = L.clean_points(points_per_100 or "0", allow_zero=True)
         avg = L.clean_points(avg_bill or "0", allow_zero=True)
+        mbill = L.clean_bill(max_bill) if (max_bill or "").strip() else settings.max_bill
         bday = L.clean_points(birthday_points or "0", allow_zero=True)
         ref = L.clean_points(referral_points or "0", allow_zero=True)
         rafter = L.clean_points(review_after or "3")
@@ -582,6 +583,7 @@ async def save_grow(
     settings.tiers_on, settings.silver_visits, settings.silver_bonus = _on(tiers_on), sv, sb
     settings.gold_visits, settings.gold_bonus = gv, gb
     settings.bill_points_on, settings.points_per_100, settings.avg_bill = _on(bill_points_on), p100, avg
+    settings.max_bill = mbill
     settings.birthday_on, settings.birthday_points = _on(birthday_on), bday
     settings.referral_on, settings.referral_points = _on(referral_on), ref
     settings.review_on, settings.review_link, settings.review_after = _on(review_on), link or None, rafter

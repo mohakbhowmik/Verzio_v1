@@ -94,7 +94,7 @@
     {% if plus and settings.bill_points_on %}
     <section class="card anchor" id="bill" aria-labelledby="t-bill">
       <h2 id="t-bill">Bill points</h2>
-      <p class="sub">The customer shows a 4-digit bill code after scanning. {{ settings.points_per_100 }} points per ₹100.</p>
+      <p class="sub">The customer shows a 4-digit bill code after scanning. {{ settings.points_per_100 }} points per ₹100, bills up to ₹{{ "{:,}".format(settings.max_bill) }}.</p>
       <form method="post" action="/owner/loyalty/bill">
         <div class="fields">
           <div class="field"><label for="b-code">BILL CODE</label><input id="b-code" class="input code" style="max-width: none" name="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="0000"></div>

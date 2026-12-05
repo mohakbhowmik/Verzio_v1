@@ -921,6 +921,10 @@ def add_bill(db: Session, biz: Business, code: str | None, amount_raw, phone: st
     if not settings or not settings.enabled or not settings.bill_points_on or not plus_on(settings):
         raise LoyaltyError("Points by bill amount aren't switched on. Turn them on in Grow.")
     amount = clean_bill(amount_raw)
+    limit = getattr(settings, "max_bill", None) or MAX_BILL
+    if amount > limit:
+        raise LoyaltyError(f"₹{amount:,} is more than your biggest-bill limit (₹{limit:,}). Check the amount; "
+                           f"if it's right, raise the limit in Grow.")
     row = None
     if code:
         row = find_bill_code(db, biz.id, code)

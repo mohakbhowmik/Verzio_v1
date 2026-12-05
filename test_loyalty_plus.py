@@ -456,6 +456,20 @@ with TestClient(server.app) as client:
     db.expire_all()
     bill = db.query(LoyaltyBillCode).filter(LoyaltyBillCode.member_id == member(db, C).id,
                                             LoyaltyBillCode.status == "pending").first()
+    r = staff.post("/owner/loyalty/bill", data={"code": bill.code, "amount": "45000"}, follow_redirects=False)
+    db.expire_all()
+    check("a bill over the biggest-bill limit (default ₹5,000) is refused, code still usable",
+          "biggest-bill+limit" in r.headers["location"] and db.get(LoyaltyBillCode, bill.id).status == "pending",
+          r.headers["location"])
+    r = owner.get("/owner/loyalty/grow")
+    check("Grow shows the biggest-bill field", 'name="max_bill"' in r.text and 'value="5000"' in r.text)
+    r = owner.post("/owner/loyalty/grow", data={**GROW, "max_bill": "60000"}, follow_redirects=False)
+    db.expire_all()
+    check("owner can raise the limit", db.get(LoyaltySettings, cafe.id).max_bill == 60000)
+    r = owner.post("/owner/loyalty/grow", data={**GROW, "max_bill": "5000"}, follow_redirects=False)
+    r = owner.post("/owner/loyalty/grow", data=GROW, follow_redirects=False)
+    db.expire_all()
+    check("saving Grow without the field keeps the limit", db.get(LoyaltySettings, cafe.id).max_bill == 5000)
     r = staff.post("/owner/loyalty/bill", data={"code": bill.code, "amount": "400"}, follow_redirects=False)
     db.expire_all()
     be = db.query(LoyaltyEntry).filter(LoyaltyEntry.kind == "bill").order_by(LoyaltyEntry.id.desc()).first()

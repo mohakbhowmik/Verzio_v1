@@ -87,7 +87,7 @@
     {% if plus and settings.bill_points_on %}
     <section class="loy-card loy-anchor" id="bill">
       <h2><i class="bi bi-receipt me-1"></i> Bill points</h2>
-      <p class="sub">The customer shows a 4-digit bill code after scanning the QR. Type it with the bill: {{ settings.points_per_100 }} points per ₹100.</p>
+      <p class="sub">The customer shows a 4-digit bill code after scanning the QR. Type it with the bill: {{ settings.points_per_100 }} points per ₹100, bills up to ₹{{ "{:,}".format(settings.max_bill) }}.</p>
       <form method="post" action="/owner/loyalty/bill">
         <div class="loy-fields">
           <div><label for="b-code">Bill code</label>
