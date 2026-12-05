@@ -173,3 +173,23 @@ body.admin-skin .content-container :is(input:not([type=checkbox]):not([type=radi
 .vz-planrow input[name=price]{width:82px}
 .vz-planrow select[name=kind]{width:118px}.vz-planrow select[name=products]{width:138px}.vz-planrow input[type=date]{width:142px}
 .vz-planrow select[name=book_tier],.vz-planrow .tier-gap{width:112px;flex-shrink:0}
+
+/* Phones: wide tables scroll sideways inside their card instead of stretching the page */
+@media (max-width: 991.98px) {
+    .vz-table, .table-verzio-wrap, .content-container .table-responsive { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .content-container { padding: 20px 16px 40px; }
+    .vz-head h1 { font-size: 32px; }
+    .vz-hero { padding: 20px; }
+    .vz-hero .v { font-size: 28px; }
+    .vz-pilot { grid-template-columns: 64px minmax(0, 1fr); }
+    .vz-pilot > div:last-child { grid-column: 1 / -1; align-items: flex-start !important; text-align: left !important; flex-direction: row !important; flex-wrap: wrap; }
+    .vz-pilot .pct { font-size: 26px; }
+    .vz-seg { margin-left: 0; }
+    .vz-input { min-width: 0; width: 100%; }
+    .vz-tools > * { flex: 1 1 100%; }
+    .vz-tools .vz-seg, .vz-tools [role=group] { flex: 0 1 auto; }
+}
+.vz-payrow{display:grid;grid-template-columns:44px minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:center;padding:14px 0}
+@media (max-width:991.98px){.vz-payrow{grid-template-columns:44px repeat(2,minmax(0,1fr));gap:10px 12px}.vz-payrow>*{grid-column:auto}.vz-payrow>details,.vz-payrow>form{grid-column:1 / -1 !important}}
+@media (max-width:991.98px){body.admin-skin .filter-bar,body.admin-skin .filter-bar .d-flex,body.admin-skin .page-header{flex-wrap:wrap;gap:8px}}
+@media (max-width:991.98px){body.admin-skin .topbar{display:none}}

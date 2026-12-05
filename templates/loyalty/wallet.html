@@ -209,6 +209,17 @@
   </section>
   {% endif %}
 
+  {% if member.new_when_joined is none and member.visits >= 1 %}
+  <section class="plus-card" aria-label="First time here?">
+    <strong>👋 Were you new to {{ biz.name }} when you joined?</strong>
+    <div class="sub">One quick question. You only answer it once.</div>
+    <form method="post" action="/w/{{ token }}/first-time" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px">
+      <button type="submit" name="answer" value="yes" class="plus-btn" style="border: 0; cursor: pointer">Yes, first time</button>
+      <button type="submit" name="answer" value="no" class="plus-btn" style="border: 0; cursor: pointer">I'd been before</button>
+    </form>
+  </section>
+  {% endif %}
+
   {% if plus and settings.birthday_on %}
   <section class="plus-card" aria-label="Birthday">
     {% if member.birthday %}

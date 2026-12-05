@@ -113,6 +113,15 @@ def wallet_claim(token: str, reward_id: int, db: Session = Depends(get_db)):
     return RedirectResponse(url=f"/w/{token}#claim", status_code=303)
 
 
+@router.post("/w/{token}/first-time")
+def wallet_first_time(token: str, db: Session = Depends(get_db), answer: str = Form("")):
+    """"First time here?" from the wallet page, for the pilot guarantee. Set once."""
+    member, biz = _member(db, token)
+    if member is not None and answer in ("yes", "no"):
+        L.set_new_when_joined(db, member, answer == "yes")
+    return RedirectResponse(url=f"/w/{token}", status_code=303)
+
+
 @router.post("/w/{token}/birthday")
 def wallet_birthday(token: str, db: Session = Depends(get_db), day: str = Form(""), month: str = Form("")):
     """Set once from the wallet page (customers can't change it later)."""

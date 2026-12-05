@@ -102,6 +102,9 @@ class LoyaltyMember(Base):
     review_asked = Column(Boolean, default=False, nullable=False)
     ref_code = Column(String, nullable=True, index=True)  # their personal invite code
     offers_off = Column(Boolean, default=False, nullable=False)  # replied STOP: no birthday offers
+    # Pilot guarantee: was this their first time at the business when they joined?
+    # True / False from the "First time here?" buttons (or the wallet page); None = not answered (counts as not new).
+    new_when_joined = Column(Boolean, nullable=True)
 
 
 class LoyaltyEntry(Base):
@@ -251,6 +254,7 @@ _ADDED_COLUMNS = {
         "review_asked": "BOOLEAN NOT NULL DEFAULT 0",
         "ref_code": "VARCHAR",
         "offers_off": "BOOLEAN NOT NULL DEFAULT 0",
+        "new_when_joined": "BOOLEAN",
     },
     "loyalty_entries": {
         "outlet_id": "INTEGER",

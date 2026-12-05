@@ -168,9 +168,9 @@ with TestClient(server.app) as client:
     check("first scan: +20 (10 visit + 10 welcome), name saved", m and m.points == 20 and m.visits == 1
           and m.name == "Asha Rao" and "+20 points" in b and "welcome bonus" in b, b)
     check("reply shows emoji bars: Brownie full ✅, Cappuccino half",
-          "🟩" * 10 + " ✅ Ready to claim!" in b and "🟩" * 5 + "⬜" * 5 + " 20/40" in b, b)
-    check("unlock announced + buttons Claim reward / My wallet", "You unlocked *Free Brownie*" in b
-          and [x["id"] for x in out[0]["payload"]["buttons"]] == ["loy_claim", "loy_wallet"], out and out[0]["payload"])
+          "✅ *Free Brownie*\nReady to claim" in b and "🟩" * 3 + "⬜" * 3 + " 20/40" in b, b)
+    check("first scan: unlock announced + First time? buttons + Claim reward", "You unlocked *Free Brownie*" in b
+          and [x["id"] for x in out[0]["payload"]["buttons"]] == ["loy_new_yes", "loy_new_no", "loy_claim"], out and out[0]["payload"])
     r, out = webhook(client, "PN_CAFE", C, text(f"STAMP {CODE}"))
     db.expire_all(); m = L.find_member(db, cafe.id, C)
     check("second scan same day -> 'already collected', no points", m.points == 20 and "already collected" in body_of(out),

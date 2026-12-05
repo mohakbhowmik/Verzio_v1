@@ -10,8 +10,9 @@ pilot progress against the guarantee, and monthly recurring revenue.
 Read-only: nothing here writes to the database.
 
 Pilot guarantee (shown on Pilots and on the owner's Results page):
-    earned back = repeat visits since the pilot started x the average bill
-                  locked when the pilot was added
+    earned back = visits Verzio brought in during the pilot x the average bill
+                  locked when the pilot was added. Which visits count is the Pilot
+                  Agreement's clause 2.3: loyalty.engine.guarantee_visits().
 A pilot is "on track" when it has earned at least the share of its price that
 matches the share of the 90 days gone; "cleared" once it has earned its price.
 """
@@ -113,19 +114,20 @@ def pilot_progress(db: Session, biz: Business, plan, today: date | None = None) 
     day = min(total, max(0, (today - start).days + 1))
     price = plan.price or 0
     avg_bill = plan.avg_bill or 0
-    repeat = 0
+    counts = {}
     if day > 0 and plan.products in ("loyalty", "both"):
         try:
             from loyalty import engine as L
             settings = L.get_settings(db, biz.id)
             if settings is not None:
-                since_start = datetime.combine(start, datetime.min.time())
-                days = max(1, (datetime.utcnow() - since_start).days + 1)
-                r = L.results(db, biz, settings, days)
-                repeat = r.get("repeat") or 0
-                avg_bill = avg_bill or r.get("avg_bill") or 0
+                # India time: the pilot starts at 00:00 IST on its start date.
+                since = datetime.combine(start, datetime.min.time()) - timedelta(hours=5, minutes=30)
+                until = datetime.combine(end, datetime.max.time()) - timedelta(hours=5, minutes=30)
+                counts = L.guarantee_visits(db, biz.id, since, min(until, datetime.utcnow() + timedelta(seconds=1)))
+                avg_bill = avg_bill or settings.avg_bill or 0
         except Exception:
-            repeat = 0
+            counts = {}
+    repeat = counts.get("total", 0)
     earned = repeat * avg_bill
     pct = int(round(100 * earned / price)) if price else 0
     expected = price * day / total if price else 0
@@ -144,7 +146,17 @@ def pilot_progress(db: Session, biz: Business, plan, today: date | None = None) 
         "avg_bill": avg_bill, "day": day, "total": total, "start": start, "end": end,
         "days_left": max(0, (end - today).days), "state": state, "label": label,
         "custom": is_custom_price(plan), "list_price": list_price(plan),
+        "counts": counts, "lines": _count_lines(counts),
     }
+
+
+def _count_lines(counts: dict) -> list:
+    """[(label, visits)] for the guarantee breakdown, in the agreement's order."""
+    try:
+        from loyalty.engine import GUARANTEE_LABELS
+    except Exception:
+        return []
+    return [(label, counts.get(key, 0)) for key, label in GUARANTEE_LABELS.items()]
 
 
 def started(plan, today: date | None = None) -> bool:

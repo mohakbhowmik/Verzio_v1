@@ -43,7 +43,7 @@ MAX_POINTS = 100000          # sanity cap for any single number the owner types
 MAX_BILL = 200000            # ₹, sanity cap for one bill
 REFERRAL_MONTHLY_CAP = 10    # rewarded invites per customer per month
 MAX_OUTLETS = 30
-BAR_CELLS = 10
+BAR_CELLS = 6           # emoji cells in the WhatsApp progress bar; 6 + "35/60" fits a phone-width bubble
 
 _CODE_ALPHABET = "".join(c for c in string.ascii_uppercase + string.digits if c not in "0O1IL")
 
@@ -1111,6 +1111,72 @@ def marketing_sent_this_month(db: Session, business_id: int, today: date) -> int
     return (db.query(LoyaltyEntry.id)
             .filter(LoyaltyEntry.business_id == business_id, LoyaltyEntry.kind == "birthday",
                     LoyaltyEntry.created_at >= start).count())
+
+
+# ------------------------------------------------------------------------
+# Pilot guarantee: which visits Verzio brought in
+# ------------------------------------------------------------------------
+# Matches the Verzio Pilot Agreement, clause 2.3 (cafés). Each visit counts at most once,
+# in this order:
+#   invite      the first visit of someone who joined through a member's invite
+#   comeback    a visit by a customer not seen for COMEBACK_DAYS or more
+#   after_offer a member's visit within OFFER_DAYS after a Verzio offer to them
+#   new_repeat  a repeat visit by a customer who said they were new when they joined
+# Ordinary visits by regulars count for nothing.
+
+COMEBACK_DAYS = 30
+OFFER_DAYS = 7
+OFFER_KINDS = ("birthday", "offer")          # entries written when Verzio sends a member an offer
+GUARANTEE_LABELS = {
+    "invite": "Friends invited by members (first visit)",
+    "comeback": f"Customers back after {COMEBACK_DAYS}+ days away",
+    "after_offer": f"Visits within {OFFER_DAYS} days of a Verzio offer",
+    "new_repeat": "Repeat visits by customers who were new",
+}
+
+
+def guarantee_visits(db: Session, business_id: int, since: datetime, until: datetime | None = None) -> dict:
+    """Counts of the visits between since and until that count toward the pilot guarantee."""
+    until = until or datetime.utcnow() + timedelta(seconds=1)
+    visits = (db.query(LoyaltyEntry.id, LoyaltyEntry.member_id, LoyaltyEntry.created_at)
+              .filter(LoyaltyEntry.business_id == business_id, LoyaltyEntry.kind.in_(VISIT_KINDS),
+                      LoyaltyEntry.created_at < until)
+              .order_by(LoyaltyEntry.member_id, LoyaltyEntry.created_at, LoyaltyEntry.id).all())
+    offers: dict[int, list] = {}
+    for mid, at in (db.query(LoyaltyEntry.member_id, LoyaltyEntry.created_at)
+                    .filter(LoyaltyEntry.business_id == business_id, LoyaltyEntry.kind.in_(OFFER_KINDS),
+                            LoyaltyEntry.created_at < until).all()):
+        offers.setdefault(mid, []).append(at)
+    invited = {mid for (mid,) in db.query(LoyaltyReferral.friend_member_id)
+               .filter(LoyaltyReferral.business_id == business_id, LoyaltyReferral.friend_member_id.isnot(None),
+                       LoyaltyReferral.status.in_(("rewarded", "over_cap"))).all()}
+    new_members = {mid for (mid,) in db.query(LoyaltyMember.id)
+                   .filter(LoyaltyMember.business_id == business_id, LoyaltyMember.new_when_joined.is_(True)).all()}
+    counts = {k: 0 for k in GUARANTEE_LABELS}
+    prev_member, prev_at = None, None
+    for _id, mid, at in visits:
+        first = mid != prev_member
+        gap = None if first else at - prev_at
+        prev_member, prev_at = mid, at
+        if at < since:
+            continue
+        if first and mid in invited:
+            counts["invite"] += 1
+        elif gap is not None and gap >= timedelta(days=COMEBACK_DAYS):
+            counts["comeback"] += 1
+        elif any(timedelta(0) <= at - o <= timedelta(days=OFFER_DAYS) for o in offers.get(mid, ())):
+            counts["after_offer"] += 1
+        elif not first and mid in new_members:
+            counts["new_repeat"] += 1
+    counts["total"] = sum(counts[k] for k in GUARANTEE_LABELS)
+    return counts
+
+
+def set_new_when_joined(db: Session, member: LoyaltyMember, is_new: bool) -> None:
+    """Answer to "First time here?". Set once; later answers don't change it."""
+    if member.new_when_joined is None:
+        member.new_when_joined = bool(is_new)
+        db.commit()
 
 
 def stop_offers(db: Session, member: LoyaltyMember, off: bool = True) -> None:

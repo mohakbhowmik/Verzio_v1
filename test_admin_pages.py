@@ -99,10 +99,10 @@ with TestClient(server.app) as c:
 
     # ---------------- pilot progress ----------------
     login(c, "admin", "verzio-dev-admin")
-    m = LoyaltyMember(business_id=cafe_b.id, phone="919811111111", wallet_token="w1", visits=6)
+    m = LoyaltyMember(business_id=cafe_b.id, phone="919811111111", wallet_token="w1", visits=6, new_when_joined=True)
     db.add(m); db.commit()
     base_t = datetime.utcnow() - timedelta(days=50)
-    for i in range(6):                     # first visit + 5 repeats = 5 × ₹380 = ₹1,900
+    for i in range(6):                     # first visit + 5 repeats by a new customer = 5 × ₹380 = ₹1,900
         db.add(LoyaltyEntry(business_id=cafe_b.id, member_id=m.id, delta=10, kind="visit", balance_after=10 * (i + 1),
                             created_at=base_t + timedelta(days=i * 5)))
     db.commit()

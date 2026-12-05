@@ -98,9 +98,12 @@ def _words(text: str) -> str:
 
 def rewards_block(db: Session, member) -> str:
     lines = []
-    for p in L.progress(db, member)[:6]:
-        status = "✅ Ready to claim!" if p.unlocked else f"{p.have}/{p.need}"
-        lines.append(f"*{p.reward.name}*\n{p.bar} {status}")
+    # Phone-width first: a ready reward is one short line, the others are name + a 6-cell bar.
+    for p in L.progress(db, member)[:5]:
+        if p.unlocked:
+            lines.append(f"✅ *{p.reward.name}*\nReady to claim")
+        else:
+            lines.append(f"*{p.reward.name}*\n{p.bar} {p.have}/{p.need}")
     return "\n\n".join(lines)
 
 
@@ -172,6 +175,8 @@ def classify(msg: dict) -> tuple[str | None, str | None]:
             return "invite", None
         if iid == "loy_stop":
             return "stop", None
+        if iid in ("loy_new_yes", "loy_new_no"):
+            return "first_time", "yes" if iid == "loy_new_yes" else "no"
         m = CLAIM_ID_RE.fullmatch(iid)
         if m:
             return "claim_one", m.group(1)
@@ -235,6 +240,8 @@ async def handle_message(db: Session, biz: Business, tenant_id: str, sender: str
             await _offers(db, biz, sender, action == "stop", send)
         elif action == "birthday":
             await _birthday(db, biz, sender, arg, send)
+        elif action == "first_time":
+            await _first_time(db, biz, sender, arg == "yes", send)
         else:
             await _loyalty_only_other(db, biz, sender, msg, send)
     except Exception as exc:
@@ -306,11 +313,39 @@ async def _stamp(db, biz, sender, code, name, send) -> None:
         headline = headline.replace("Tap Claim reward when you'd like it.", "Open your wallet to claim it.")
         await send({"type": "cta_url", "body": _short_summary(db, member, headline),
                     "display_text": "Open my wallet", "url": wallet_url(member)})
+    elif ask_first_time(result, member):
+        # First scan: one question that decides whether their return visits count toward
+        # the café's pilot guarantee ("new when they joined").
+        body = _summary(db, biz, member, headline) + f"\n\nOne quick question: is this your first time at {biz.name}?"
+        third = ({"id": "loy_claim", "title": "Claim reward"} if any(p.unlocked for p in L.progress(db, member))
+                 else {"id": "loy_wallet", "title": "My wallet"})
+        await send({"type": "buttons", "body": body[:MAX_BODY], "buttons": FIRST_TIME_BUTTONS[:2] + [third]})
     else:
         await send({"type": "buttons", "body": _summary(db, biz, member, headline),
                     "buttons": _wallet_buttons(db, member)})
     if result.referrer and result.referrer_bonus:
         await tell_referrer(db, biz, result.referrer, member, result.referrer_bonus)
+
+
+FIRST_TIME_BUTTONS = [{"id": "loy_new_yes", "title": "Yes, first time"},
+                      {"id": "loy_new_no", "title": "Been here before"},
+                      {"id": "loy_wallet", "title": "My wallet"}]
+
+
+def ask_first_time(result, member) -> bool:
+    return (not result.already_today and member.visits == 1 and member.new_when_joined is None)
+
+
+async def _first_time(db, biz, sender, is_new: bool, send) -> None:
+    member = L.find_member(db, biz.id, sender)
+    if member is None:
+        return
+    L.set_new_when_joined(db, member, is_new)
+    first = (member.name or "").split()[0] if (member.name or "").strip() else ""
+    hello = f"Thanks{', ' + first if first else ''}!"
+    body = (f"{hello} Welcome to {biz.name} ☕ Scan the counter QR on every visit to keep collecting points."
+            if is_new else f"{hello} Good to have you back at {biz.name} ☕ Scan the counter QR on every visit.")
+    await send({"type": "buttons", "body": body, "buttons": [{"id": "loy_wallet", "title": "My wallet"}]})
 
 
 async def tell_referrer(db, biz, referrer, friend, bonus: int) -> None:

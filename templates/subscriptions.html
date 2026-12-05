@@ -68,7 +68,7 @@
 <section class="vz-card" style="margin-bottom:18px" aria-labelledby="pay-h">
   <div class="vz-card-head"><h2 id="pay-h">Paying businesses</h2></div>
   {% for r in paying %}
-  <div style="display:grid;grid-template-columns:44px minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:center;padding:14px 0;{{ 'border-top:1px solid #efe6d6' if not loop.first }}">
+  <div class="vz-payrow" style="{{ 'border-top:1px solid #efe6d6' if not loop.first }}">
     <div class="vz-av" aria-hidden="true">{{ r.biz.name[:2]|upper }}</div>
     <div><b>{{ r.biz.name }}</b><div class="d" style="color:#5d6a65;font-size:13px">{{ r.products }}{% if r.custom %} · custom price{% endif %}</div></div>
     <div><div class="vz-eyebrow" style="font-size:11px">Plan</div>{{ r.plan.kind|title }}</div>

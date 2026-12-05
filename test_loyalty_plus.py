@@ -224,8 +224,10 @@ with TestClient(server.app) as client:
     check("scan with an outlet's code: points, outlet named in the reply, visit tagged with the outlet",
           "Bean There Cafe (Koregaon Park)" in b and m.points == 10 and e.outlet_id == kp.id, b)
     check("bill points on: reply carries a 4-digit bill code", bc and re.search(rf"Bill code: \*{bc.code}\*", b), b)
-    check("Invite friends button shown when invites are on",
-          any(x["id"] == "loy_invite" for x in out[0]["payload"]["buttons"]), out[0]["payload"]["buttons"])
+    from loyalty import bot as _LB
+    check("Invite friends button shown when invites are on (first scan asks 'first time?' instead)",
+          any(x["id"] == "loy_new_yes" for x in out[0]["payload"]["buttons"])
+          and any(x["id"] == "loy_invite" for x in _LB._wallet_buttons(db, m)), out[0]["payload"]["buttons"])
     out = webhook(client, "PN_CAFE", C, text(f"STAMP {CODE}"))
     check("once a day across outlets: main counter the same day -> already collected",
           "already collected" in body_of(out) and member(db, C).points == 10, body_of(out))

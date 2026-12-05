@@ -31,3 +31,26 @@
     color: #d9e2dc; font-size: 13px; line-height: 1.6;
 }
 .vz-side-who b { color: #fff; font-weight: 600; }
+
+/* Phones and small tablets: the sidebar becomes a slim bar on top with a sideways-scrolling menu. */
+@media (max-width: 991.98px) {
+    .app-shell, .shell { flex-direction: column; flex-wrap: nowrap; }
+    .vz-side, .sidebar.vz-side, .shell > .vz-side {
+        display: flex !important; position: sticky; top: 0; z-index: 300;
+        width: 100%; flex: 0 0 auto; height: auto; overflow: visible;
+    }
+    .vz-side-brand { padding: 10px 16px 4px; gap: 10px; }
+    .vz-side-brand img { width: 30px; height: 27px; }
+    .vz-side-brand .word { font-size: 18px; }
+    .vz-side-brand .sub { font-size: 9px; margin-top: 2px; }
+    .vz-side-nav {
+        flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 6px 12px 10px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .vz-side-nav::-webkit-scrollbar { display: none; }
+    .vz-nav-group, .vz-side-who { display: none; }
+    .vz-side .vz-nav-item { width: auto; flex-shrink: 0; padding: 7px 12px; font-size: 14px; border-radius: 999px; white-space: nowrap; }
+    .vz-side .vz-nav-item i { display: none; }
+    .vz-side-logout { margin: 0; flex-shrink: 0; }
+    .main-col { margin-left: 0; }
+}

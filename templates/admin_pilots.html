@@ -40,12 +40,17 @@
         <b style="font-size:17px">{{ r.biz.name }}</b>
         {% if r.p.custom %}<span class="vz-badge brass">Custom price · list ₹{{ inr(r.p.list_price) }}</span>{% endif %}
       </div>
-      <div style="color:#5d6a65;font-size:13px;margin:2px 0 8px">Average bill ₹{{ inr(r.p.avg_bill) }} · {{ r.p.repeat }} repeat visits since {{ r.p.start.day }} {{ r.p.start.strftime('%b') }}</div>
+      <div style="color:#5d6a65;font-size:13px;margin:2px 0 8px">Average bill ₹{{ inr(r.p.avg_bill) }} · {{ r.p.repeat }} visits that count since {{ r.p.start.day }} {{ r.p.start.strftime('%b') }}</div>
       <div class="vz-bar {{ r.p.state }}"><i style="width:{{ r.p.bar }}%"></i></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px">
         <span><b>₹{{ inr(r.p.earned) }}</b> of ₹{{ inr(r.p.price) }}</span>
         <span>Day {{ r.p.day }} / {{ r.p.total }}</span>
       </div>
+      {% if r.p.lines %}
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#5d6a65;margin-top:8px">
+        {% for label, n in r.p.lines %}<span>{{ label }}: <b style="color:#10201b">{{ n }}</b></span>{% endfor %}
+      </div>
+      {% endif %}
       <details style="margin-top:10px">
         <summary class="vz-link" style="cursor:pointer">Change price, bill or start</summary>
         <form method="post" action="/admin/pilots/{{ r.biz.id }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
@@ -67,6 +72,6 @@
   {% else %}
   <p class="vz-empty">No pilots yet. Add a business on the Pilot plan and it appears here.</p>
   {% endfor %}
-  <p class="vz-note">Earned back = repeat visits since the pilot started × the average bill agreed when it was added. On track = at least the share of the price that matches the share of the 90 days gone. Each pilot is measured against its own price.</p>
+  <p class="vz-note">Earned back = visits Verzio brought in during the pilot × the average bill agreed when it was added, as in the Pilot Agreement (clause 2.3): first visits by invited friends, customers back after 30+ days away, visits within 7 days of a Verzio offer, and repeat visits by customers who said they were new. Ordinary visits by regulars don't count. On track = at least the share of the price that matches the share of the 90 days gone. Each pilot is measured against its own price.</p>
 </section>
 {% endblock %}
