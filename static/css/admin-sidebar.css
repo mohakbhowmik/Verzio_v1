@@ -32,6 +32,13 @@
 }
 .vz-side-who b { color: #fff; font-weight: 600; }
 
+/* The gold Sales button (opens Admin -> Sales, its own dashboard: sales.css) */
+.vz-side .vz-nav-item.sales-btn { border: 1px solid #c79a5a; color: #f1dcb6; margin: 6px 0 2px; }
+.vz-side .vz-nav-item.sales-btn i { color: #c79a5a; opacity: 1; }
+.vz-side .vz-nav-item.sales-btn:hover { background: rgba(199, 154, 90, .14); color: #fff; }
+.vz-side .vz-nav-item .s-count { margin-left: auto; background: #c79a5a; color: #173b32; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
+.vz-side .vz-nav-item .s-count[hidden] { display: none; }
+
 /* Phones and small tablets: the sidebar becomes a slim bar on top with a sideways-scrolling menu. */
 @media (max-width: 991.98px) {
     .app-shell, .shell { flex-direction: column; flex-wrap: nowrap; }

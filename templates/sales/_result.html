@@ -1,0 +1,28 @@
+{# One demo's result buttons. Needs: d (demo), lead, links, cfg, setup_default #}
+<form method="post" action="/admin/sales/demo/{{ d.id }}" class="s-stack" style="gap:8px">
+  <details class="s-more vz-card" style="padding:12px;border-color:#c79a5a;background:#fffaf0">
+    <summary class="s-between"><span><i class="bi bi-trophy"></i> Signed? Fill this in</span><span class="s-pts">+{{ cfg.points.pilot + cfg.points.demo_held }} pts</span></summary>
+    <div class="s-stack" style="gap:10px;margin-top:10px">
+      <div class="s-chips">
+        <div class="s-pick"><input type="radio" name="product" id="p1-{{ d.id }}" value="loyalty" checked><label for="p1-{{ d.id }}">Loyalty · ₹{{ cfg.prices.loyalty|inr }}</label></div>
+        <div class="s-pick"><input type="radio" name="product" id="p2-{{ d.id }}" value="both"><label for="p2-{{ d.id }}">Book + Loyalty · ₹{{ cfg.prices.both|inr }}</label></div>
+      </div>
+      <div class="s-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <label class="s-field"><span>Price paid (₹)</span><input type="number" name="price" inputmode="numeric" placeholder="List price"></label>
+        <label class="s-field"><span>Average bill (₹)</span><input type="number" name="avg_bill" inputmode="numeric" placeholder="e.g. 350"></label>
+        <label class="s-field"><span>Setup day</span><input type="date" name="setup_date" value="{{ setup_default }}"></label>
+        <label class="s-field"><span>Setup time</span><input type="text" name="setup_time" value="11:00" inputmode="numeric" pattern="[0-9]{1,2}:[0-9]{2}"></label>
+      </div>
+      <label class="s-field"><span>Razorpay payment ID (from the payment message)</span><input type="text" name="payment_ref" placeholder="pay_..." autocomplete="off"></label>
+      {% if links.pay %}<a class="vz-btn ghost small" href="{{ links.pay }}" target="_blank" rel="noopener" style="align-self:flex-start"><i class="bi bi-whatsapp"></i> Send the payment link</a>{% endif %}
+      <button class="s-big br" type="submit" name="result" value="signed"><i class="bi bi-trophy-fill"></i>Signed · pilot booked</button>
+    </div>
+  </details>
+  <input type="text" name="note" class="s-input" placeholder="What did they say? (optional)" aria-label="Demo note">
+  <div class="s-results">
+    <button type="submit" name="result" value="thinking"><i class="bi bi-hourglass-split"></i>Thinking</button>
+    <button type="submit" name="result" value="not_interested" class="bad"><i class="bi bi-hand-thumbs-down"></i>Not interested</button>
+    <button type="submit" name="result" value="no_show" class="bad"><i class="bi bi-person-x"></i>No-show</button>
+    <button type="submit" name="result" value="rebook"><i class="bi bi-arrow-left-right"></i>Move the time</button>
+  </div>
+</form>

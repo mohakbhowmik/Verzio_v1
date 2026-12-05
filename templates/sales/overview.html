@@ -1,0 +1,99 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import funnel_box %}
+{% block title %}Sales overview{% endblock %}
+{% block page_title %}Sales{% endblock %}
+{% block content %}
+<div class="vz-head">
+  <div><div class="vz-eyebrow">{{ today.strftime('%A') }}, {{ today.day }} {{ today.strftime('%B') }}</div><h1>Sales</h1></div>
+  <div class="s-row"><a class="vz-btn ghost" href="/admin/sales/today"><i class="bi bi-telephone"></i> My calls</a><a class="vz-btn" href="/admin/sales/find"><i class="bi bi-search"></i> Find leads</a></div>
+</div>
+
+<section class="s-heroband" aria-label="The push">
+  <div>
+    <div class="k">{{ goal.goal }} PILOTS BY {{ goal.end.day }} {{ goal.end.strftime('%b')|upper }}</div>
+    <div class="v">{{ goal.done }} of {{ goal.goal }}</div>
+    <div class="s-track"><i style="width:{{ goal.pct }}%"></i></div>
+    <div class="s">{{ goal.days_left }} days left · {% if goal.done >= goal.goal %}Goal reached!{% else %}{{ goal.per_week }} a week from here{% if goal.behind %} · <b style="color:#f1c48c">behind pace ({{ goal.expected }} expected)</b>{% else %} · on pace{% endif %}{% endif %}</div>
+  </div>
+  <div><div class="k">COLLECTED</div><div class="v">₹{{ goal.collected|inr }}</div><div class="s">since {{ goal.start.day }} {{ goal.start.strftime('%b') }}</div></div>
+  <div><div class="k">THIS WEEK</div><div class="v">{{ week.pilots }} pilot{{ 's' if week.pilots != 1 }}</div><div class="s">₹{{ week.collected|inr }} · {{ week.held }} demos held</div></div>
+  <div><div class="k">DEMO SLOTS</div><div class="v">{{ slots_used }}/{{ slots_total }}</div><div class="s">booked for {% for d in next_days %}{{ d.strftime("%a") }} {{ d.day }}{{ " & " if not loop.last }}{% endfor %}</div></div>
+</section>
+
+{% set t = targets %}
+<div class="vz-stats">
+  <div class="vz-stat"><b>{{ week.calls }}</b><span>Calls</span><small>target {{ t.calls_week * team_n }} for {{ team_n }} rep{{ 's' if team_n != 1 }}</small></div>
+  <div class="vz-stat"><b>{{ week.reached }}</b><span>Owners reached</span><small>{{ (100 * week.reached / week.calls)|round|int if week.calls else 0 }}% of calls</small></div>
+  <div class="vz-stat"><b>{{ week.booked }}</b><span>Demos booked</span><small>target {{ t.booked_week * team_n }}</small></div>
+  <div class="vz-stat"><b>{{ week.held }}</b><span>Demos held</span><small>target {{ t.held_week * team_n }}</small></div>
+  <div class="vz-stat {{ 'warn' if week.pilots < t.pilots_week * team_n and today.weekday() >= 3 }}"><b>{{ week.pilots }}</b><span>Pilots</span><small>target {{ t.pilots_week * team_n }}</small></div>
+  <div class="vz-stat"><b>{{ fresh }}</b><span>Callable leads</span><small>{% if runway is not none %}~{{ runway }} weeks left{% else %}no calls yet{% endif %}</small></div>
+</div>
+
+<div class="s-grid2">
+  <div class="s-stack" style="gap:18px">
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Needs you</h2></div>
+      {% for icon, text, href, cta in alerts %}
+      <div class="s-alert"><i class="bi {{ icon }}"></i><div style="flex:1">{{ text }}</div><a class="vz-btn ghost small" href="{{ href }}">{{ cta }}</a></div>
+      {% else %}<div class="s-alert ok"><i class="bi bi-check-circle"></i><div>Nothing needs you. The team is on pace.</div></div>{% endfor %}
+    </section>
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Leaderboard</h2><span class="s-muted">this week</span></div>
+      {% if board %}
+      <ul class="s-lb s-pcards" style="gap:0">{% for r in board %}<li><span class="rk">{{ r.rank }}</span><span class="s-av {{ 'br' if r.founder }}">{{ r.initials }}</span><span class="nm"><b>{{ r.name }}</b><small>{{ r.calls }} calls · {{ r.booked }} demos · {{ r.pilots }} pilots</small></span><span class="pt">{{ r.points|inr }}</span></li>{% endfor %}</ul>
+      <div class="s-table-wrap s-hide-phone"><table class="vz-table" style="min-width:520px">
+        <thead><tr><th>#</th><th>Rep</th><th>Calls</th><th>Reached</th><th>Demos</th><th>Pilots</th><th>Points</th></tr></thead>
+        <tbody>{% for r in board %}<tr><td>{{ r.rank }}</td><td><span class="s-row" style="gap:8px;flex-wrap:nowrap"><span class="s-av {{ 'br' if r.founder }}" style="width:28px;height:28px;font-size:11px">{{ r.initials }}</span><b>{{ r.name }}</b>{% if r.founder %}<span class="s-muted">you</span>{% endif %}</span></td>
+          <td>{{ r.calls }}</td><td>{{ r.reached }}</td><td>{{ r.booked }} / {{ r.held }}</td><td><b>{{ r.pilots }}</b></td><td><b>{{ r.points|inr }}</b></td></tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="s-muted s-hide-phone" style="margin:8px 0 0">Demos: booked / held.</p>
+      {% else %}<p class="s-empty">Add staff accounts in Admin → Staff, then put them on the team in Team &amp; rewards.</p>{% endif %}
+    </section>
+
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Areas</h2><a class="vz-link" href="/admin/sales/team#areas">Owners →</a></div>
+      <div class="s-legend" style="margin-bottom:10px">{% for k, label in [('fresh','New'),('working','Working'),('ready','Ready again'),('resting','Resting'),('pilot','Pilot'),('out','Out')] %}<span><i class="mx-{{ k }}"></i>{{ label }}</span>{% endfor %}</div>
+      {% if areas %}
+      <div class="s-table-wrap"><table class="vz-table">
+        <thead><tr><th>Area</th><th>Owner</th><th style="min-width:120px">Mix</th><th>New</th><th>Ready</th><th>Resting</th><th>Out</th><th>Pilots</th><th>Runway</th></tr></thead>
+        <tbody>{% for a in areas %}<tr>
+          <td><a href="/admin/sales/leads?area={{ a.area|urlencode }}">{{ a.area }}</a></td><td>{{ names.get(a.owner, '–') if a.owner else '–' }}</td>
+          <td><div class="s-mix">{% for k, pct in a.mix %}<i class="mx-{{ k }}" style="width:{{ pct }}%"></i>{% endfor %}</div></td>
+          <td>{{ a.fresh }}</td><td>{{ a.ready }}</td><td>{{ a.resting }}</td><td>{{ a.out }}</td><td>{{ a.pilots }}</td>
+          <td>{% if a.runway is none %}<span class="s-muted">–</span>{% elif a.runway < 2 %}<span class="vz-badge risk">{{ a.runway }} wk</span>{% elif a.runway < 4 %}<span class="vz-badge warn">{{ a.runway }} wk</span>{% else %}{{ a.runway }} wk{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="s-muted" style="margin:8px 0 0">Runway: weeks until an area's new and ready-again leads run out, at the last two weeks' pace.</p>
+      {% else %}<p class="s-empty">No leads yet. <a href="/admin/sales/import">Import the sheet</a> or <a href="/admin/sales/find">find leads</a>.</p>{% endif %}
+    </section>
+  </div>
+
+  <div class="s-stack" style="gap:18px">
+
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Team funnel</h2><span class="s-muted">last 30 days</span></div>
+      {{ funnel_box(funnel) }}
+    </section>
+
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Lead health</h2><a class="vz-link" href="/admin/sales/rules">Rules →</a></div>
+      <div class="s-health">
+        <div><b style="color:#1f4f8a">{{ counts.new }}</b><span>New</span></div>
+        <div><b style="color:#7a4a0e">{{ counts.ready }}</b><span>Ready again</span></div>
+        <div><b style="color:#2f5d6a">{{ counts.cooling + counts.unreachable + counts.lost }}</b><span>Resting</span></div>
+        <div><b style="color:#6b4a40">{{ counts.disqualified + counts.archived }}</b><span>Out for good</span></div>
+      </div>
+      <p class="s-muted" style="margin:10px 0 0">{% if runway is not none %}At {{ use|round(1) }} fresh leads a week, the list lasts about <b>{{ runway }} weeks</b>.{% else %}The runway shows once the team starts calling.{% endif %}
+        {{ counts.followup + counts.trying }} being worked, {{ counts.demo_booked }} demos booked.</p>
+    </section>
+
+    {% if wins %}
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Team wins</h2></div>
+      <ul class="vz-list">{% for w in wins %}<li><span class="d" style="color:#10201b;font-size:14px">{% if w.pilot %}<i class="bi bi-trophy-fill" style="color:#c79a5a"></i> {% endif %}<b>{{ w.who }}</b> {{ w.what }} {{ w.lead }}</span><span class="d" style="white-space:nowrap">{{ w.at.strftime('%a %-I:%M %p') }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

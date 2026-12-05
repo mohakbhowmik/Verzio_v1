@@ -1,0 +1,87 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage, won_toast %}
+{% block title %}Demo days{% endblock %}
+{% block page_title %}Demo days{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  {{ won_toast(won, flash) }}
+  <div class="s-between">
+    <div><div class="s-eyebrow">Demo day</div><div class="s-serif" style="font-size:26px">{{ chosen.strftime('%A %d %b') }}</div></div>
+    {% if is_founder %}<a class="vz-btn ghost small" href="?day={{ chosen.isoformat() }}{{ '' if everyone else '&all=1' }}">{{ 'Only mine' if everyone else 'Whole team' }}</a>{% endif %}
+  </div>
+  <nav class="s-days" aria-label="Demo days">
+    {% for d in days %}<a href="?day={{ d.isoformat() }}{{ '&all=1' if everyone }}" class="{{ 'on' if d == chosen }}">{{ d.strftime('%a') }} {{ d.day }}<small>{{ counts[d] }} demo{{ 's' if counts[d] != 1 }}</small></a>{% endfor %}
+  </nav>
+
+  <section class="s-hero" style="justify-content:space-around;text-align:center;padding:16px">
+    <div><div class="s-serif" style="color:#fff;font-size:28px">{{ stats.signed }}</div><div style="font-size:12px;color:#c9d6d0">pilots signed</div></div>
+    <div><div class="s-serif" style="color:#fff;font-size:28px">₹{{ stats.collected|inr }}</div><div style="font-size:12px;color:#c9d6d0">collected</div></div>
+    <div><div class="s-serif" style="color:#fff;font-size:28px">{{ stats.done }}/{{ stats.total }}</div><div style="font-size:12px;color:#c9d6d0">demos done</div></div>
+  </section>
+
+  {% if nxt %}{% set l = leads[nxt.lead_id] %}{% set k = links[nxt.id] %}
+  <section class="s-next s-stack" style="gap:10px" id="d{{ nxt.id }}">
+    <div class="s-between"><span class="s-eyebrow" style="color:#1f5e3a">Next demo · {{ nxt.slot_at.strftime('%-I:%M %p') }}</span>
+      {% if nxt.confirmed %}<span class="vz-badge ok">Confirmed</span>{% else %}<form method="post" action="/admin/sales/demo/{{ nxt.id }}" style="margin:0"><button class="vz-badge warn" style="border:0;cursor:pointer" name="result" value="confirm">Not confirmed · mark</button></form>{% endif %}</div>
+    <div><span class="name">{{ l.name }}</span>{% if everyone %} <span class="s-muted">· {{ names.get(nxt.rep, '') }}</span>{% endif %}</div>
+    <div class="s-muted">{{ l.address or l.area or '' }}{% if l.owner_name %} · Owner: {{ l.owner_name }}{% endif %}</div>
+    {% if nxt.note or l.notes %}<div class="s-notes">{% if nxt.note %}{{ nxt.note }}
+{% endif %}{{ l.notes or '' }}</div>{% endif %}
+    {% if l.tags %}<div class="s-tags">{% for t in l.tags %}<span class="s-tag">{{ t }}</span>{% endfor %}</div>{% endif %}
+    <div class="s-grid3">
+      {% if l.maps_url %}<a class="s-big ghost" href="{{ l.maps_url }}" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i>Directions</a>{% endif %}
+      {% if k.omw %}<a class="s-big ghost" href="{{ k.omw }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>On my way</a>{% endif %}
+      {% if l.phone %}<a class="s-big ghost" href="tel:+{{ digits(l.phone) }}"><i class="bi bi-telephone"></i>Call</a>{% endif %}
+    </div>
+    <details class="s-more"><summary><i class="bi bi-list-check"></i> The demo in 5 steps</summary>
+      <ol class="s-steps" style="margin-top:8px">
+        <li>Ask how many of their customers come back, and how they know.</li>
+        <li>Scan the QR on your phone: show the WhatsApp card and the first reward.</li>
+        <li>Show the owner dashboard: who came back, what they spent.</li>
+        <li>Price: ₹{{ cfg.prices.loyalty|inr }} for 90 days, money back if it doesn't pay for itself.</li>
+        <li>Ask for the pilot now: payment link on WhatsApp, setup {{ 'tomorrow' }}.</li>
+      </ol>
+    </details>
+    {% with d = nxt, lead = l, links = k %}{% include "sales/_result.html" %}{% endwith %}
+  </section>
+  {% endif %}
+
+  <section class="vz-card" style="padding:8px 16px">
+    <div class="s-between" style="padding:8px 0 2px"><span class="s-eyebrow">The day</span>{% if not demos %}<span class="s-muted">No demos booked</span>{% endif %}</div>
+    {% if demos %}
+    <ul class="s-timeline">
+      {% for d in demos %}{% set l = leads[d.lead_id] %}{% set k = links[d.id] %}
+      <li id="d{{ d.id }}">
+        <div class="tm">{{ d.slot_at.strftime('%-I:%M') }}<small>{{ d.slot_at.strftime('%p')|lower }}</small></div>
+        <div class="bd">
+          <div class="s-between"><b>{{ l.name }}</b>
+            {% if d.status == 'booked' %}<span class="vz-badge {{ 'ok' if d.confirmed else 'muted' }}">{{ 'Confirmed' if d.confirmed else 'Booked' }}</span>
+            {% elif d.status == 'signed' %}<span class="vz-badge brass">Signed · ₹{{ d.price|inr }}</span>
+            {% elif d.status == 'thinking' %}<span class="vz-badge warn">Thinking</span>
+            {% else %}<span class="vz-badge risk">{{ 'No-show' if d.status == 'no_show' else 'Not interested' }}</span>{% endif %}
+          </div>
+          <div class="s-muted">{{ l.area or '' }}{% if everyone %} · {{ names.get(d.rep, '') }}{% endif %}{% if d.setup_at %} · setup {{ d.setup_at.strftime('%a %d %b, %-I:%M %p') }}{% endif %}</div>
+          {% if d.status == 'booked' %}
+          <div class="s-row" style="margin-top:6px;gap:6px">
+            {% if k.remind %}<a class="vz-btn ghost small" href="{{ k.remind }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Remind</a>{% endif %}
+            {% if not d.confirmed %}<form method="post" action="/admin/sales/demo/{{ d.id }}" style="margin:0"><button class="vz-btn ghost small" name="result" value="confirm">Mark confirmed</button></form>{% endif %}
+          </div>
+          {% if nxt and d.id != nxt.id %}
+          <details class="s-more" style="margin-top:8px"><summary class="s-muted" style="color:#173b32">Result</summary><div style="margin-top:8px">{% with lead = l, links = k %}{% include "sales/_result.html" %}{% endwith %}</div></details>
+          {% endif %}
+          {% elif d.status == 'signed' %}
+          <div class="s-row" style="margin-top:6px;gap:6px">
+            {% if l.business_id %}<a class="vz-btn ghost small" href="/admin/new-business/{{ l.business_id }}"><i class="bi bi-check2"></i> Business added · setup</a>
+            {% else %}<a class="vz-btn small" href="{{ k.add }}"><i class="bi bi-plus-lg"></i> Add this business</a>{% endif %}
+            {% if k.pay and not d.payment_ref %}<a class="vz-btn ghost small" href="{{ k.pay }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Payment link</a>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  <p class="s-muted" style="text-align:center;margin:0">Signed: add the business the same day, set up the next day. Setup on time is +{{ cfg.points.setup }} pts.</p>
+</div>
+{% endblock %}

@@ -126,8 +126,18 @@ def _blank_form() -> dict:
 
 @router.get("/new-business", response_class=HTMLResponse)
 def new_business_page(request: Request):
+    f = _blank_form()
+    # Sales -> Demo day -> "Add this business" opens this page filled in from the lead.
+    q = request.query_params
+    for k in ("name", "owner_name", "owner_phone", "avg_bill", "start_date", "sales_lead"):
+        if q.get(k):
+            f[k] = q.get(k)[:120]
+    if q.get("kind") in dict(TYPES):
+        f["kind"] = q.get("kind")
+    if q.get("product") in PRICES["pilot"]:
+        f["product"] = q.get("product")
     return templates.TemplateResponse(request=request, name="admin2/new_business.html",
-                                      context=_ctx(request, f=_blank_form(), error=None, step=1, active="new"))
+                                      context=_ctx(request, f=f, error=None, step=1, active="new"))
 
 
 @router.post("/new-business", response_class=HTMLResponse)
@@ -137,6 +147,7 @@ async def create_business(request: Request, db: Session = Depends(get_db)):
                                                   "product", "plan", "avg_bill", "start_date", "open", "close",
                                                   "custom_price")}
     f["closed"] = [d for d, _ in DAYS if form.get(f"closed_{d}") == "on"]
+    f["sales_lead"] = (form.get("sales_lead") or "").strip()
     f["kind"] = f["kind"] if f["kind"] in dict(TYPES) else "other"
     f["product"] = f["product"] if f["product"] in PRICES["pilot"] else "loyalty"
     f["plan"] = f["plan"] if f["plan"] in PRICES else "pilot"
@@ -229,6 +240,12 @@ async def create_business(request: Request, db: Session = Depends(get_db)):
 
     if loyalty:
         _switch_on_loyalty(db, biz, f, start, avg_bill, price)
+    if f["sales_lead"].isdigit():
+        from sales.models import SalesLead
+        lead = db.get(SalesLead, int(f["sales_lead"]))
+        if lead is not None and lead.business_id is None:
+            from sales.engine import link_business
+            link_business(db, lead, biz.id)
 
     products = dict((k, l) for k, l, _ in PRODUCTS)[f["product"]]
     log_event(db=db, event_type="business_created", status="info",

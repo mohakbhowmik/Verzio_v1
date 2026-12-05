@@ -1,0 +1,55 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage %}
+{% block title %}Lifecycle rules{% endblock %}
+{% block page_title %}Lifecycle rules{% endblock %}
+{% block content %}
+<div class="vz-head"><div><div class="vz-eyebrow">How leads move</div><h1>Lifecycle rules</h1>
+  <p>Every lead is always in one stage. Nobody gets called forever, and nobody is lost for good by accident: resting leads come back on their own with their old notes.</p></div></div>
+
+<section class="vz-card" style="margin-bottom:18px">
+  <div class="vz-card-head"><h2>The main road</h2></div>
+  <div class="s-road">
+    {% for s in ['new','trying','followup','demo_booked','demo_held','pilot'] %}{{ stage(s) }} <span class="s-muted">{{ counts[s] }}</span>{% if not loop.last %}<span class="arrow"><i class="bi bi-arrow-right"></i></span>{% endif %}{% endfor %}
+  </div>
+</section>
+
+<div class="s-exits" style="margin-bottom:18px">
+  <div class="s-exit">{{ stage('unreachable') }}<h3>Never picks up</h3><p>{{ r.max_tries }} calls without reaching the owner, over at least {{ r.try_days }} days → rests {{ r.unreachable_rest }} days.</p></div>
+  <div class="s-exit">{{ stage('cooling') }}<h3>Not interested</h3><p>Rests {{ r.not_interested_rest }} days. The reason they gave is kept for next time.</p></div>
+  <div class="s-exit">{{ stage('lost') }}<h3>Said no after a demo</h3><p>Rests {{ r.lost_rest }} days, then comes back to the same rep.</p></div>
+  <div class="s-exit">{{ stage('followup') }}<h3>No-show</h3><p>Rebook within {{ r.noshow_window }} days. A second no-show, or no rebooking, rests {{ r.noshow_rest }} days.</p></div>
+  <div class="s-exit">{{ stage('ready') }}<h3>Ready again</h3><p>A rest is over: the lead jumps to the top of the rep's list with its old notes. After {{ r.max_comebacks }} comebacks it's archived.</p></div>
+  <div class="s-exit">{{ stage('disqualified') }}<h3>Disqualified</h3><p>Chain, closed, wrong number, do not call. Permanent, with the reason. Only you can put one back.</p></div>
+</div>
+
+<div class="s-grid2">
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>The numbers</h2></div>
+    <form method="post" class="s-stack">
+      <div class="s-form-grid">
+        <label class="s-field"><span>Tries before resting</span><input type="number" name="max_tries" value="{{ r.max_tries }}" min="1" max="20"></label>
+        <label class="s-field"><span>…over at least (days)</span><input type="number" name="try_days" value="{{ r.try_days }}" min="1" max="90"></label>
+        <label class="s-field"><span>Gap between tries (days)</span><input type="number" name="retry_days" value="{{ r.retry_days }}" min="1" max="14"></label>
+        <label class="s-field"><span>Unreachable rest (days)</span><input type="number" name="unreachable_rest" value="{{ r.unreachable_rest }}" min="7" max="365"></label>
+        <label class="s-field"><span>Not interested rest (days)</span><input type="number" name="not_interested_rest" value="{{ r.not_interested_rest }}" min="7" max="365"></label>
+        <label class="s-field"><span>Lost after demo rest (days)</span><input type="number" name="lost_rest" value="{{ r.lost_rest }}" min="7" max="365"></label>
+        <label class="s-field"><span>Rebook a no-show within (days)</span><input type="number" name="noshow_window" value="{{ r.noshow_window }}" min="1" max="30"></label>
+        <label class="s-field"><span>Second no-show rest (days)</span><input type="number" name="noshow_rest" value="{{ r.noshow_rest }}" min="7" max="365"></label>
+        <label class="s-field"><span>Comebacks before archive</span><input type="number" name="max_comebacks" value="{{ r.max_comebacks }}" min="0" max="10"></label>
+      </div>
+      <button class="vz-btn" type="submit" style="align-self:flex-start">Save rules</button>
+    </form>
+  </section>
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>What keeps the list from burning</h2></div>
+    <ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14.5px">
+      <li>Each area has one owner, so two reps never call the same place.</li>
+      <li>A "no" isn't the end: it rests and comes back, up to {{ r.max_comebacks }} times.</li>
+      <li>No-answers are spread over {{ r.try_days }}+ days, so one bad week doesn't kill a lead.</li>
+      <li>Find leads skips chains, closed places and anything already in Verzio.</li>
+      <li>Overview shows each area's runway, so you pull new leads before an area runs dry.</li>
+    </ul>
+    <p class="s-muted" style="margin:12px 0 0">Now: {{ counts.ready }} ready again, {{ counts.cooling + counts.unreachable + counts.lost }} resting, {{ counts.archived }} archived.</p>
+  </section>
+</div>
+{% endblock %}

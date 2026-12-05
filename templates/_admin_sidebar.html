@@ -11,6 +11,7 @@
 {% if founder %}
   <div class="vz-nav-group">TODAY</div>
   {{ item('/admin', 'dashboard', 'bi-compass', 'Overview') }}
+  <a href="/admin/sales" class="vz-nav-item sales-btn"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Sales</span><span class="s-count" data-sales-count hidden></span></a>
   {{ item('/admin/messages', 'messages', 'bi-chat-left-text', 'Messages') }}
   {{ item('/admin/appointments', 'appointments', 'bi-calendar3', 'Appointments') }}
   <div class="vz-nav-group">CUSTOMERS</div>
@@ -28,6 +29,8 @@
   <div class="vz-nav-group">ONBOARDING</div>
   {{ item('/admin/new-business', 'new', 'bi-plus-circle', 'Add a business') }}
   {{ item('/admin/my', 'my', 'bi-list-check', 'My businesses') }}
+  <div class="vz-nav-group">SALES</div>
+  <a href="/admin/sales" class="vz-nav-item sales-btn"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Sales</span><span class="s-count" data-sales-count hidden></span></a>
   <div class="vz-nav-group">ACCOUNT</div>
   {{ item('/admin/me/password', 'password', 'bi-key', 'My password') }}
 {% endif %}
@@ -36,4 +39,5 @@
   </form>
 </nav>
 <div class="vz-side-who">{% if founder %}<b>Founder</b><br>Full access{% else %}<b>{{ who.name }}</b><br>Technician{% endif %}</div>
+<script>(function(){var c=document.querySelector("[data-sales-count]");if(c&&window.fetch){fetch("/admin/sales/badge",{headers:{"Accept":"application/json"},credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.n){c.textContent=j.n;c.hidden=false;c.setAttribute("aria-label",j.n+" calls due")}}).catch(function(){});}})();</script>
 <script>(function(){if(window.innerWidth<992){var a=document.querySelector(".vz-side .vz-nav-item.on");if(a&&a.scrollIntoView)a.scrollIntoView({inline:"center",block:"nearest"});}})();</script>

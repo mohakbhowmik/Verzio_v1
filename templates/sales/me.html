@@ -1,0 +1,68 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import funnel_box %}
+{% block title %}My week{% endblock %}
+{% block page_title %}My week{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  <section class="s-level s-stack" style="gap:10px">
+    <div class="s-between"><span class="s-eyebrow" style="color:#c79a5a">Level {{ lvl.n }}</span><span class="s-pts"><i class="bi bi-star-fill"></i>{{ pts|inr }} pts</span></div>
+    <div class="lv">{{ lvl.name }}</div>
+    <div class="s-track" style="height:10px"><i style="width:{{ lvl.pct }}%"></i></div>
+    <div style="font-size:13px;color:#c9d6d0">{% if lvl.next_name %}{{ lvl.to_go|inr }} pts to Level {{ lvl.next_n }} · {{ lvl.next_name }}{% else %}Top level. Legend.{% endif %}</div>
+    <div class="s-grid3" style="text-align:center;margin-top:4px">
+      <div><div class="s-serif" style="color:#fff;font-size:24px">{{ streak }}</div><div style="font-size:12px;color:#c9d6d0">day streak</div></div>
+      <div><div class="s-serif" style="color:#fff;font-size:24px">{{ ('#' ~ rank) if rank else '–' }}</div><div style="font-size:12px;color:#c9d6d0">this week{% if rank %} of {{ n }}{% endif %}</div></div>
+      <div><div class="s-serif" style="color:#fff;font-size:24px">{{ total_pilots }}</div><div style="font-size:12px;color:#c9d6d0">pilots signed</div></div>
+    </div>
+  </section>
+
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>This week</h2><span class="s-pts">+{{ week_pts|inr }} pts</span></div>
+    {% set t = cfg.targets %}
+    {% for label, a, b in [('Calls', week.calls, t.calls_week), ('Owners reached', week.reached, t.reached_week), ('Demos booked', week.booked, t.booked_week), ('Demos held', week.held, t.held_week), ('Pilots signed', week.pilots, t.pilots_week)] %}
+    <div style="margin:10px 0">
+      <div class="s-between" style="font-size:14px"><span>{{ label }}</span><b>{{ a }} <span class="s-muted">/ {{ b }}</span>{% if a >= b and b %} <i class="bi bi-check-circle-fill" style="color:#1f6b45"></i>{% endif %}</b></div>
+      <div class="s-bar {{ 'br' if a >= b and b }}" style="margin-top:5px"><i style="width:{{ [100 * a / (b or 1), 100]|min|int }}%"></i></div>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>Streak</h2><span class="s-muted">{{ cfg.targets.calls_day }} calls or a demo = a day done</span></div>
+    <div class="s-cal" aria-label="Last four weeks">
+      {% for d in ['M','T','W','T','F','S'] %}<div class="head">{{ d }}</div>{% endfor %}
+      {% for w in cal %}{% for c in w %}<div class="{{ c.state }}" title="{{ c.d.strftime('%a %d %b') }}: {{ c.calls }} calls{{ ', demo' if c.demo }}">{{ c.d.day }}</div>{% endfor %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>Badges</h2><span class="s-muted">{{ badges|selectattr('have')|list|length }} of {{ badges|length }}</span></div>
+    <div class="s-badges">
+      {% for b in badges %}<div class="s-badge {{ '' if b.have else 'off' }}"><i class="bi {{ b.icon }}" aria-hidden="true"></i><b>{{ b.name }}</b><small>{{ b.how }}</small></div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>Leaderboard</h2><span class="s-muted">points this week</span></div>
+    <ul class="s-lb">
+      {% for r in board %}
+      <li class="{{ 'me' if r.key == rep }}"><span class="rk">{{ r.rank }}</span><span class="s-av {{ 'br' if r.rank == 1 }}">{{ r.initials }}</span>
+        <span class="nm"><b>{{ r.name }}{% if r.key == rep %} (you){% endif %}</b><small>{{ r.calls }} calls · {{ r.booked }} demos · {{ r.pilots }} pilot{{ 's' if r.pilots != 1 }}</small></span><span class="pt">{{ r.points|inr }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>My funnel</h2><span class="s-muted">last 30 days</span></div>
+    {{ funnel_box(funnel) }}
+  </section>
+
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>How points work</h2></div>
+    {% set p = cfg.points %}
+    {% for label, v in [('Every call', p.call), ('Reached the owner', p.reached), ('Demo booked', p.demo_booked), ('Demo held', p.demo_held), ('Pilot signed', p.pilot), ('Setup on time', p.setup), ('Daily call target hit', p.daily)] %}
+    <div class="vz-kv"><span>{{ label }}</span><b>+{{ v }}</b></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

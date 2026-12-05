@@ -69,6 +69,16 @@
   </div>
 
   <div style="display:flex;flex-direction:column;gap:18px">
+    {% if sales %}
+    <section class="vz-card" aria-labelledby="sales-h">
+      <div class="vz-card-head"><h2 id="sales-h">Sales this week</h2><a class="vz-link" href="/admin/sales">Open Sales →</a></div>
+      <div class="vz-kv"><span>Pilots toward {{ sales.goal.goal }}</span><b>{{ sales.goal.done }} of {{ sales.goal.goal }}</b></div>
+      <div class="vz-bar" style="margin:6px 0 10px"><i style="width:{{ sales.goal.pct }}%"></i></div>
+      <div class="vz-kv"><span>Calls · demos booked</span><b>{{ sales.week.calls }} · {{ sales.week.booked }}</b></div>
+      <div class="vz-kv"><span>Pilots · collected</span><b>{{ sales.week.pilots }} · ₹{{ inr(sales.week.collected) }}</b></div>
+      {% if sales.board and sales.board[0].points %}<div class="vz-kv"><span>Leading</span><b>{{ sales.board[0].name }} · {{ sales.board[0].points }} pts</b></div>{% endif %}
+    </section>
+    {% endif %}
     <section class="vz-card" aria-labelledby="pil-h">
       <div class="vz-card-head"><h2 id="pil-h">Pilots</h2><a class="vz-link" href="/admin/pilots">Open →</a></div>
       {% for r in pilots %}

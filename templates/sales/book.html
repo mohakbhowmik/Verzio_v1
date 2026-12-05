@@ -1,0 +1,43 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage, won_toast %}
+{% block title %}Book a demo{% endblock %}
+{% block page_title %}Book a demo{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  {{ won_toast(won, flash) }}
+  <div>
+    <div class="s-eyebrow">Book a demo</div>
+    <div class="s-serif" style="font-size:26px">{{ lead.name }}</div>
+    <div class="s-muted">{{ lead.area or 'No area' }}{% if lead.address %} · {{ lead.address|truncate(60) }}{% endif %}</div>
+  </div>
+
+  <nav class="s-days" aria-label="Demo days">
+    {% for d in days %}
+    <a href="?day={{ d.d.isoformat() }}" class="{{ 'on' if d.d == chosen }}" {% if d.d == chosen %}aria-current="date"{% endif %}>{{ d.d.strftime('%a') }} {{ d.d.day }}<small>{{ d.free }} free</small></a>
+    {% endfor %}
+  </nav>
+
+  <form method="post" class="s-stack">
+    <section class="vz-card s-stack" style="gap:12px">
+      <div class="s-between"><span class="s-eyebrow">{{ chosen.strftime('%A %d %b') }}</span><span class="s-muted"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#c79a5a;vertical-align:-1px"></span> near your other demos</span></div>
+      <div class="s-slots" role="radiogroup" aria-label="Time slot">
+        {% for s in slots %}
+        <div class="s-slot {{ 'near' if s.near }}">
+          <input type="radio" name="slot" id="s{{ loop.index }}" value="{{ s.at.isoformat() }}" {{ 'disabled' if s.taken or s.past }} required>
+          <label for="s{{ loop.index }}"><b>{{ s.label }} {{ s.ampm }}</b><small>{% if s.taken %}Booked · {{ s.lead.name if s.lead else '' }}{% elif s.past %}Gone{% elif s.near %}Near your demo in {{ lead.area }}{% else %}Free{% endif %}</small></label>
+        </div>
+        {% endfor %}
+      </div>
+      <label class="s-check"><input type="checkbox" name="price_told" checked> I told them the price (₹{{ cfg.prices.loyalty|inr }} pilot, money back if it doesn't pay for itself)</label>
+      <label class="s-field"><span>Note for the demo (optional)</span><input type="text" name="note" placeholder="e.g. Ask for Rahul, the owner. Parking behind."></label>
+    </section>
+    <section class="vz-card s-stack" style="gap:8px">
+      <div class="s-eyebrow">The WhatsApp they'll get from you</div>
+      <div class="s-wa">{{ sample }}</div>
+      <div class="s-muted">After you book, a button opens WhatsApp with this message ready to send.</div>
+    </section>
+    <div class="s-sticky"><button class="s-big" type="submit"><i class="bi bi-calendar-check"></i>Book demo <span class="s-pts" style="padding:3px 9px;margin-left:4px">+{{ cfg.points.demo_booked }} pts</span></button></div>
+  </form>
+  <p class="s-muted" style="text-align:center;margin:0"><a href="/admin/sales/lead/{{ lead.id }}/call">Back to the call</a></p>
+</div>
+{% endblock %}

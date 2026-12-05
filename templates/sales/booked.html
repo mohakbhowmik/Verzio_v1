@@ -1,0 +1,23 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import won_toast %}
+{% block title %}Demo booked{% endblock %}
+{% block page_title %}Demo booked{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  <section class="s-hero" style="flex-direction:column;align-items:flex-start;gap:6px">
+    <div class="s-streak"><i class="bi bi-calendar-check"></i>Demo booked{% if won %} · +{{ won }} pts{% endif %}</div>
+    <div class="s-serif" style="color:#fff;font-size:26px">{{ lead.name }}</div>
+    <div style="color:#c9d6d0">{{ demo.slot_at.strftime('%A %d %b') }} at {{ demo.slot_at.strftime('%-I:%M %p') }}</div>
+  </section>
+  <section class="vz-card s-stack" style="gap:10px">
+    <div class="s-eyebrow">Send the confirmation now</div>
+    <div class="s-wa">{{ text }}</div>
+    {% if wa %}<a class="s-big wa" href="{{ wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Send on WhatsApp</a>
+    {% else %}<p class="s-muted" style="margin:0">This lead has no phone number, so send it yourself.</p>{% endif %}
+    <form method="post" action="/admin/sales/demo/{{ demo.id }}" style="margin:0"><input type="hidden" name="result" value="confirm">
+      <button class="s-big ghost" type="submit">{{ 'Confirmed ✓' if demo.confirmed else 'They replied: mark confirmed' }}</button></form>
+  </section>
+  {% if nxt %}<a class="s-big" href="/admin/sales/lead/{{ nxt.id }}/call"><i class="bi bi-telephone-fill"></i>Next call: {{ nxt.name }}</a>{% endif %}
+  <p class="s-muted" style="text-align:center;margin:0"><a href="/admin/sales/today">Back to today</a> · <a href="/admin/sales/demos?day={{ demo.slot_at.date().isoformat() }}">See that demo day</a></p>
+</div>
+{% endblock %}

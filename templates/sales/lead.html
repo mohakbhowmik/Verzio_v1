@@ -1,0 +1,73 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage %}
+{% block title %}{{ lead.name }}{% endblock %}
+{% block page_title %}Lead{% endblock %}
+{% block content %}
+<p style="margin:0 0 10px"><a class="vz-link" href="/admin/sales/leads">← All leads</a></p>
+<div class="vz-head">
+  <div><div class="vz-eyebrow">{{ lead.area or 'No area' }}{% if lead.category %} · {{ lead.category }}{% endif %}</div><h1>{{ lead.name }}</h1>
+    <div class="s-row">{{ stage(lead.stage) }}<span class="s-muted">{{ why }}</span></div></div>
+  {% if lead.stage not in ('disqualified', 'archived', 'pilot') %}<a class="vz-btn" href="/admin/sales/lead/{{ lead.id }}/call"><i class="bi bi-telephone"></i> Call it myself</a>{% endif %}
+</div>
+
+<div class="s-grid2">
+  <div class="s-stack" style="gap:18px">
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Timeline</h2><span class="s-muted">{{ history|length }} touches</span></div>
+      {% if lead.notes %}<div class="s-notes" style="margin-bottom:10px">{{ lead.notes }}</div>{% endif %}
+      {% if history %}<ul class="s-hist">{% for h in history %}<li><span class="w">{{ h.at.strftime('%d %b %y') }}</span><span><b>{{ h.what }}</b> · {{ h.who }}{% if h.note %}<br><span class="s-muted">{{ h.note }}</span>{% endif %}</span></li>{% endfor %}</ul>
+      {% else %}<p class="s-empty">Never called.</p>{% endif %}
+      <form method="post" class="s-row" style="margin-top:12px;flex-wrap:nowrap"><input type="hidden" name="action" value="note"><input class="s-input" type="text" name="note" placeholder="Add a note" aria-label="Note" style="flex:1"><button class="vz-btn ghost small" type="submit">Add</button></form>
+    </section>
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Details</h2></div>
+      <form method="post" class="s-stack" style="gap:10px"><input type="hidden" name="action" value="edit">
+        <div class="s-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <label class="s-field"><span>Name</span><input type="text" name="name" value="{{ lead.name }}"></label>
+          <label class="s-field"><span>Phone</span><input type="tel" name="phone" value="{{ lead.phone or '' }}"></label>
+          <label class="s-field"><span>Owner</span><input type="text" name="owner_name" value="{{ lead.owner_name or '' }}"></label>
+          <label class="s-field"><span>Area</span><input type="text" name="area" value="{{ lead.area or '' }}"></label>
+          <label class="s-field"><span>Type</span><select name="category"><option value="">–</option>{% for c in cats %}<option {{ 'selected' if lead.category == c }}>{{ c }}</option>{% endfor %}</select></label>
+          <label class="s-field"><span>Priority</span><select name="priority">{% for p in ['A','B','C'] %}<option {{ 'selected' if lead.priority == p }}>{{ p }}</option>{% endfor %}</select></label>
+        </div>
+        <label class="s-field"><span>Address</span><input type="text" name="address" value="{{ lead.address or '' }}"></label>
+        <label class="s-field"><span>Website</span><input type="text" name="website" value="{{ lead.website or '' }}"></label>
+        <button class="vz-btn small" type="submit" style="align-self:flex-start">Save details</button>
+      </form>
+    </section>
+  </div>
+  <div class="s-stack" style="gap:18px">
+    <section class="vz-card">
+      <div class="vz-kv"><span>Phone</span><b>{% if lead.phone %}<a href="tel:+{{ digits(lead.phone) }}">{{ pretty_phone(lead.phone) }}</a>{% else %}–{% endif %}</b></div>
+      <div class="vz-kv"><span>Rep</span><b>{{ names.get(lead.assigned_to, 'Nobody') if lead.assigned_to else 'Nobody' }}</b></div>
+      <div class="vz-kv"><span>Google</span><b>{% if lead.rating %}{{ lead.rating }}★ ({{ lead.reviews or 0 }}){% else %}–{% endif %}{% if lead.maps_url %} · <a href="{{ lead.maps_url }}" target="_blank" rel="noopener">Maps</a>{% endif %}</b></div>
+      <div class="vz-kv"><span>Next</span><b>{{ lead.next_at.strftime('%a %d %b') if lead.next_at and lead.stage not in ('disqualified','archived') else '–' }}</b></div>
+      <div class="vz-kv"><span>Tries this round</span><b>{{ lead.tries }} of {{ cfg.rules.max_tries }}</b></div>
+      <div class="vz-kv"><span>Comebacks left</span><b>{{ comebacks_left }} of {{ cfg.rules.max_comebacks }}</b></div>
+      {% if lead.last_reason %}<div class="vz-kv"><span>Last reason</span><b>{{ lead.last_reason }}</b></div>{% endif %}
+      <div class="vz-kv"><span>Source</span><b>{{ lead.source or '–' }}</b></div>
+      {% if lead.business_id %}<div class="vz-kv"><span>Business</span><b><a href="/admin/businesses/{{ lead.business_id }}/edit">Open</a></b></div>{% endif %}
+      {% if lead.tags %}<div class="s-tags" style="margin-top:10px">{% for t in lead.tags %}<span class="s-tag">{{ t }}</span>{% endfor %}</div>{% endif %}
+    </section>
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Reassign</h2></div>
+      <form method="post" class="s-row" style="flex-wrap:nowrap"><input type="hidden" name="action" value="reassign">
+        <select name="to" class="s-input" aria-label="Give to">{% for r in team %}<option value="{{ r.key }}" {{ 'selected' if lead.assigned_to == r.key }}>{{ r.name }}</option>{% endfor %}<option value="none" {{ 'selected' if not lead.assigned_to }}>Nobody</option></select>
+        <button class="vz-btn small" type="submit">Give</button></form>
+    </section>
+    <section class="vz-card">
+      {% if lead.stage in ('disqualified', 'archived') or lead.stage in ('cooling','unreachable','lost') %}
+      <div class="vz-card-head"><h2>Put it back</h2></div>
+      <p class="s-muted" style="margin:0 0 10px">{% if lead.stage == 'disqualified' %}Disqualified: {{ lead.last_reason }}. {% elif lead.stage == 'archived' %}Archived after {{ lead.comebacks }} comebacks. {% else %}Resting until {{ lead.next_at.strftime('%d %b') if lead.next_at else '' }}. {% endif %}Put it back on the rep's list now.</p>
+      <form method="post"><input type="hidden" name="action" value="restore"><button class="vz-btn ghost small" type="submit">Back on the list</button></form>
+      {% endif %}
+      {% if lead.stage not in ('disqualified', 'archived') %}
+      <div class="vz-card-head" style="{{ 'margin-top:16px' if lead.stage in ('cooling','unreachable','lost') }}"><h2>Disqualify</h2></div>
+      <form method="post" class="s-stack" style="gap:10px"><input type="hidden" name="action" value="disqualify">
+        <div class="s-chips">{% for r in reasons %}<div class="s-pick"><input type="radio" name="reason" id="r{{ loop.index }}" value="{{ r }}" required><label for="r{{ loop.index }}">{{ r }}</label></div>{% endfor %}</div>
+        <button class="vz-btn ghost small" type="submit" style="align-self:flex-start">Disqualify for good</button></form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -16,6 +16,7 @@
 
 <div class="row2">
 <form class="card wide" method="post" action="/admin/new-business" id="nb" novalidate>
+{% if f.sales_lead %}<input type="hidden" name="sales_lead" value="{{ f.sales_lead }}">{% endif %}
 
   <section data-step="1" class="stack">
     <div><label class="lbl" for="name">Business name</label>

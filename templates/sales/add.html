@@ -1,0 +1,20 @@
+{% extends "sales/base.html" %}
+{% block title %}Add a lead{% endblock %}
+{% block page_title %}Add a lead{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  <div><div class="s-eyebrow">Add a lead</div><div class="s-serif" style="font-size:26px">Found a place yourself?</div>
+    <p class="s-muted" style="margin:4px 0 0">It goes straight onto {{ 'the list of whoever owns that area' if is_founder else 'your list' }}. Same number twice is blocked.</p></div>
+  <form method="post" class="vz-card s-stack">
+    <label class="s-field"><span>Business name</span><input type="text" name="name" required maxlength="120"></label>
+    <label class="s-field"><span>Phone</span><input type="tel" name="phone" inputmode="tel" placeholder="98765 43210"></label>
+    <label class="s-field"><span>Owner's name (optional)</span><input type="text" name="owner_name"></label>
+    <div class="s-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <label class="s-field"><span>Area</span><input type="text" name="area" list="areas" autocomplete="off"><datalist id="areas">{% for a in areas %}<option value="{{ a }}">{% endfor %}</datalist></label>
+      <label class="s-field"><span>Type</span><select name="category">{% for c in cats %}<option>{{ c }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="s-field"><span>Address (optional)</span><input type="text" name="address"></label>
+    <button class="s-big" type="submit"><i class="bi bi-plus-lg"></i>Add lead</button>
+  </form>
+</div>
+{% endblock %}

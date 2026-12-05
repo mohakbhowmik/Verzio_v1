@@ -1,0 +1,69 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage, ring, mini, won_toast %}
+{% block title %}Today{% endblock %}
+{% block page_title %}{{ 'My calls' if is_founder else 'Today' }}{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  <div class="s-between">
+    <div>
+      <div class="s-serif" style="font-size:24px;line-height:1.15">{{ greet }}</div>
+      <div class="s-muted">{{ today.strftime('%a') }} {{ today.day }} {{ today.strftime('%b') }}{% if is_demo_day %} · demo day{% endif %}</div>
+    </div>
+    <a class="s-pts" href="/admin/sales/me" aria-label="{{ points }} points, open My week"><i class="bi bi-star-fill"></i>{{ points|inr }}</a>
+  </div>
+
+  {{ won_toast(won, flash) }}
+
+  <section class="s-hero" aria-label="Today's progress">
+    {{ ring(done, target) }}
+    <div class="side">
+      <div class="s-streak"><i class="bi bi-fire"></i>{% if streak %}{{ streak }}-day streak{% else %}Start a streak today{% endif %}</div>
+      {{ mini('Owners reached this week', week.reached, cfg.targets.reached_week) }}
+      {{ mini('Demos booked this week', week.booked, cfg.targets.booked_week) }}
+      <div style="font-size:11.5px;color:#c9d6d0">{% if done >= target %}Daily target done. +{{ cfg.points.daily }} pts banked.{% else %}{{ target - done }} more calls to {{ 'keep' if streak else 'start' }} the streak{% endif %}</div>
+    </div>
+  </section>
+
+  {% if demos_today %}
+  <a class="s-toast" href="/admin/sales/demos" style="text-decoration:none;color:inherit;border-color:#173b32"><span class="dot" style="background:#173b32;color:#c79a5a"><i class="bi bi-calendar-check"></i></span><div style="flex:1"><b>{{ demos_today }} demo{{ 's' if demos_today != 1 }} today</b><div class="s-muted">Open Demo day for times, notes and directions</div></div><i class="bi bi-chevron-right"></i></a>
+  {% elif win and not won %}
+  <div class="s-toast"><span class="dot"><i class="bi bi-lightning-charge"></i></span><div><b>+{{ win.points }} pts</b> · You {{ win.text }}{% if win.lead %} with {{ win.lead }}{% endif %}<div class="s-muted">{{ win.at.strftime('%a %-I:%M %p') }}</div></div></div>
+  {% endif %}
+
+  {% if nxt %}
+  {% set l = nxt.lead %}
+  <section class="s-next" aria-labelledby="next-h">
+    <div class="s-between"><span class="s-eyebrow" style="color:#1f5e3a">Next call</span><span class="s-muted"><i class="bi bi-clock"></i> {{ window }}</span></div>
+    <div class="s-row" style="margin-top:8px"><span class="name" id="next-h">{{ l.name }}</span>{{ stage(l.stage) }}</div>
+    <div class="s-muted" style="margin-top:2px">{{ l.area or 'No area' }}{% if l.category %} · {{ l.category }}{% endif %}{% if l.priority %} · Priority {{ l.priority }}{% endif %}{% if l.rating %} · {{ l.rating }}★{% if l.reviews %} ({{ l.reviews }}){% endif %}{% endif %}</div>
+    <div class="s-why">{{ nxt.why }}</div>
+    <div class="s-grid3" style="margin-top:12px">
+      <a class="s-big" style="grid-column:span 2" href="/admin/sales/lead/{{ l.id }}/call"><i class="bi bi-telephone-fill"></i>Call now</a>
+      <form method="post" action="/admin/sales/lead/{{ l.id }}/skip" style="margin:0"><button class="s-big ghost" type="submit"><i class="bi bi-skip-forward"></i>Skip</button></form>
+    </div>
+  </section>
+  {% else %}
+  <section class="vz-card"><h2>All done for now</h2><p class="s-muted" style="margin:6px 0 0">No calls due and no new leads in your areas. {% if is_founder %}<a href="/admin/sales/find">Find more leads</a>{% else %}Ask for more leads, or <a href="/admin/sales/add">add one you found</a>.{% endif %}</p></section>
+  {% endif %}
+
+  <div class="s-grid3 s-count3">
+    <a href="#queue"><b style="color:#5b3a8f">{{ q.due }}</b><span>Follow-ups due</span></a>
+    <a href="#queue"><b style="color:#7a4a0e">{{ q.ready }}</b><span>Ready again</span></a>
+    <a href="#queue"><b style="color:#1f4f8a">{{ q.new }}</b><span>New in my areas</span></a>
+  </div>
+
+  {% if rest %}
+  <section class="vz-card" id="queue" style="padding:8px 16px 6px">
+    <div class="s-between" style="padding:8px 0 4px"><span class="s-eyebrow">Up next, in order</span><span class="s-muted">Follow-ups first</span></div>
+    <ul class="s-queue">
+      {% for it in rest %}{% set l = it.lead %}
+      <li>
+        <div class="t"><div class="s-row" style="gap:8px"><b>{{ l.name }}</b>{{ stage(l.stage) }}</div><div class="d">{{ l.area or '' }}{% if l.area %} · {% endif %}{{ it.short }}</div></div>
+        <a class="s-callbtn" href="/admin/sales/lead/{{ l.id }}/call" aria-label="Call {{ l.name }}"><i class="bi bi-telephone-fill"></i></a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

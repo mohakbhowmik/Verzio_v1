@@ -1,0 +1,101 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage, won_toast %}
+{% block title %}Call {{ lead.name }}{% endblock %}
+{% block page_title %}Call{% endblock %}
+{% block content %}
+<div class="s-narrow s-stack">
+  {{ won_toast(won, flash) }}
+  <section class="s-live" aria-labelledby="lead-h">
+    <div class="s-between"><span class="s-eyebrow" style="color:#c79a5a">{{ 'Calls today: ' ~ done }}</span>{{ stage(lead.stage) }}</div>
+    <div class="name" id="lead-h" style="margin-top:6px">{{ lead.name }}</div>
+    <div class="s-muted">{{ lead.area or 'No area' }}{% if lead.category %} · {{ lead.category }}{% endif %}{% if lead.rating %} · {{ lead.rating }}★{% if lead.reviews %} ({{ lead.reviews }}){% endif %}{% endif %}{% if lead.owner_name %} · Owner: {{ lead.owner_name }}{% endif %}</div>
+    <div class="s-grid3" style="margin-top:12px">
+      {% if lead.phone %}
+      <a class="s-big br" style="grid-column:span 2" href="tel:+{{ digits(lead.phone) }}"><i class="bi bi-telephone-fill"></i>{{ pretty_phone(lead.phone) }}</a>
+      {% if wa %}<a class="s-big wa" href="{{ wa }}" target="_blank" rel="noopener" aria-label="WhatsApp {{ lead.name }}"><i class="bi bi-whatsapp"></i></a>{% endif %}
+      {% else %}
+      <div class="s-muted" style="grid-column:1/-1;color:#f1dcb6">No phone number. {% if lead.maps_url %}<a href="{{ lead.maps_url }}" target="_blank" rel="noopener" style="color:#fff">Check Google Maps</a>{% endif %}</div>
+      {% endif %}
+    </div>
+    {% if lead.maps_url and lead.phone %}<div style="margin-top:8px;font-size:13px"><a href="{{ lead.maps_url }}" target="_blank" rel="noopener" style="color:#c9d6d0">Open on Google Maps</a></div>{% endif %}
+  </section>
+
+  <div class="s-why" style="margin:0">{{ why }}</div>
+
+  {% if lead.tags or lead.notes or history %}
+  <section class="vz-card">
+    <details class="s-more" {{ 'open' if lead.notes or lead.tags }}>
+      <summary class="s-between"><span>What we know</span><span class="s-muted">{{ history|length }} earlier touch{{ 'es' if history|length != 1 }} <i class="bi bi-chevron-down"></i></span></summary>
+      {% if lead.tags %}<div class="s-tags" style="margin-top:10px">{% for t in lead.tags %}<span class="s-tag">{{ t }}</span>{% endfor %}</div>{% endif %}
+      {% if lead.last_reason and lead.stage in ('ready', 'demo_held') %}<p style="margin:10px 0 0;font-size:14px">Last time: <b>"{{ lead.last_reason }}"</b></p>{% endif %}
+      {% if lead.notes %}<div class="s-notes" style="margin-top:10px">{{ lead.notes }}</div>{% endif %}
+      {% if history %}<ul class="s-hist" style="margin-top:8px">{% for h in history %}<li><span class="w">{{ h.at.strftime('%d %b') }}</span><span><b>{{ h.what }}</b> · {{ h.who }}{% if h.note %}<br><span class="s-muted">{{ h.note }}</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    </details>
+  </section>
+  {% endif %}
+
+  <form method="post" action="/admin/sales/lead/{{ lead.id }}/call" class="s-stack" id="callf">
+    <section class="vz-card s-stack" style="gap:12px">
+      <div class="s-eyebrow">How did it go?</div>
+      <div class="s-outs" role="radiogroup" aria-label="Call outcome">
+        {% for key, o in OUTCOMES.items() %}
+        <div class="s-out {{ 'good' if key == 'demo_booked' }}{{ ' bad' if key in ('not_interested', 'wrong_number') }}">
+          <input type="radio" name="outcome" id="o-{{ key }}" value="{{ key }}" data-reached="{{ 1 if o[1] else 0 }}" required>
+          <label for="o-{{ key }}"><i class="bi {{ o[2] }}" aria-hidden="true"></i>{{ o[0] }}</label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div id="whenbox">
+        <div class="s-field"><span>Call again</span></div>
+        <div class="s-chips scroll" style="margin-top:6px">
+          <div class="s-pick"><input type="radio" name="when" id="w-auto" value="" checked><label for="w-auto">Auto</label></div>
+          {% for v, label, d in dates %}<div class="s-pick"><input type="radio" name="when" id="w-{{ v }}" value="{{ v }}"><label for="w-{{ v }}">{{ label }} <span style="opacity:.6;font-weight:500">{{ d.strftime('%a') }}</span></label></div>{% endfor %}
+          <div class="s-pick"><input type="radio" name="when" id="w-pick" value="pick"><label for="w-pick">Pick date</label></div>
+        </div>
+        <input type="date" name="date" id="pickdate" class="s-input" style="margin-top:8px;display:none" min="{{ today.isoformat() }}" aria-label="Follow-up date">
+      </div>
+
+      <div>
+        <div class="s-field"><span>Quick facts</span></div>
+        <div class="s-chips" style="margin-top:6px">
+          {% for t in tags %}<div class="s-pick"><input type="checkbox" name="tags" id="t{{ loop.index }}" value="{{ t }}" {{ 'checked' if t in (lead.tags or []) }}><label for="t{{ loop.index }}">{{ t }}</label></div>{% endfor %}
+        </div>
+      </div>
+      <label class="s-field"><span>What did they say?</span><textarea name="note" placeholder="e.g. Owner in after 4pm. Uses Petpooja. Asked about price."></textarea></label>
+    </section>
+    <div class="s-sticky">
+      <button class="s-big" type="submit" id="savebtn"><i class="bi bi-check2-circle"></i><span id="savelbl">Save &amp; next call</span><span class="s-pts" style="padding:3px 9px;margin-left:4px" id="savepts">+{{ cfg.points.call }} pts</span></button>
+    </div>
+  </form>
+
+  <section class="vz-card">
+    <details class="s-more">
+      <summary>Not a fit? Take it off the list for good</summary>
+      <form method="post" action="/admin/sales/lead/{{ lead.id }}/notfit" class="s-stack" style="margin-top:10px;gap:10px">
+        <div class="s-chips">{% for r in reasons %}<div class="s-pick"><input type="radio" name="reason" id="r{{ loop.index }}" value="{{ r }}" required><label for="r{{ loop.index }}">{{ r }}</label></div>{% endfor %}</div>
+        <button class="vz-btn ghost small" type="submit" style="align-self:flex-start">Disqualify {{ lead.name }}</button>
+      </form>
+    </details>
+  </section>
+  <p class="s-muted" style="text-align:center;margin:0"><a href="/admin/sales/today">Back to today's list</a>{% if is_founder %} · <a href="/admin/sales/leads/{{ lead.id }}">Lead details</a>{% endif %}</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var f=document.getElementById("callf"), when=document.getElementById("whenbox"), pick=document.getElementById("pickdate"),
+      lbl=document.getElementById("savelbl"), pts=document.getElementById("savepts");
+  var P={call:{{ cfg.points.call }},reached:{{ cfg.points.reached }}};
+  function upd(){
+    var o=f.querySelector("input[name=outcome]:checked");
+    var k=o?o.value:"";
+    when.style.display=(k==="not_interested"||k==="wrong_number"||k==="demo_booked")?"none":"";
+    pick.style.display=(f.querySelector("#w-pick").checked&&when.style.display!=="none")?"":"none";
+    pts.textContent="+"+(P.call+(o&&o.dataset.reached==="1"?P.reached:0))+" pts";
+    lbl.textContent=k==="demo_booked"?"Save & pick the slot":"Save & next call";
+  }
+  f.addEventListener("change",upd);upd();
+})();
+</script>
+{% endblock %}

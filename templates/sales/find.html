@@ -1,0 +1,70 @@
+{% extends "sales/base.html" %}
+{% block title %}Find leads{% endblock %}
+{% block page_title %}Find leads{% endblock %}
+{% block content %}
+<div class="vz-head"><div><div class="vz-eyebrow">Google Maps</div><h1>Find leads</h1>
+  <p>Search Google Maps for an area. Chains, closed places and anything already in Verzio are skipped; new ones go to whoever owns the area.</p></div></div>
+
+{% if not has_key %}
+<div class="vz-flash err" role="status">Google Maps isn't connected yet. Add <code>GOOGLE_MAPS_API_KEY</code> to the server's <code>.env</code> (a key with "Places API (New)" switched on), then restart. Until then you can import the sheet or add leads by hand.</div>
+{% endif %}
+
+<div class="s-grid2">
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>Search</h2></div>
+    <form method="post" class="s-stack">
+      <div class="s-form-grid">
+        <label class="s-field"><span>Looking for</span><input type="text" name="what" list="what" value="cafes" required><datalist id="what">{% for s in suggest %}<option value="{{ s }}">{% endfor %}</datalist></label>
+        <label class="s-field"><span>Area</span><input type="text" name="area" list="areas" value="{{ area }}" required placeholder="e.g. Kothrud"><datalist id="areas">{% for a in areas %}<option value="{{ a }}">{% endfor %}</datalist></label>
+        <label class="s-field"><span>City</span><input type="text" name="city" value="Pune"></label>
+        <label class="s-field"><span>Type</span><select name="category">{% for c in cats %}<option>{{ c }}</option>{% endfor %}</select></label>
+        <label class="s-field"><span>Results</span><select name="max"><option value="20">20</option><option value="40">40</option><option value="60">60</option></select></label>
+      </div>
+      <button class="vz-btn" type="submit" style="align-self:flex-start" {{ 'disabled' if not has_key }}><i class="bi bi-search"></i> Search Google Maps</button>
+    </form>
+  </section>
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>Running low</h2><a class="vz-link" href="/admin/sales">Areas →</a></div>
+    {% for a in thin %}
+    <div class="vz-kv"><span><a href="?area={{ a.area|urlencode }}" style="color:#173b32;font-weight:600">{{ a.area }}</a></span><b>{{ a.fresh }} new{% if a.runway is not none %} · {{ a.runway }} wk{% endif %}</b></div>
+    {% else %}<p class="s-empty">No areas yet.</p>{% endfor %}
+    <div class="vz-card-head" style="margin-top:14px"><h2>Recent searches</h2></div>
+    {% for s in recent %}
+    <div class="vz-kv"><span><a href="?s={{ s.id }}" style="color:#173b32">{{ s.query }}</a></span><b>{% if s.added is not none %}+{{ s.added }} added{% else %}{{ s.found }} found{% endif %}</b></div>
+    {% else %}<p class="s-empty">None yet.</p>{% endfor %}
+  </section>
+</div>
+
+{% if search %}
+<section class="vz-card" style="margin-top:18px">
+  <div class="vz-card-head"><h2>{{ search.query }}</h2><span class="s-muted">{{ search.created_at.strftime('%d %b, %-I:%M %p') }}</span></div>
+  <div class="s-health" style="margin-bottom:14px">
+    <div><b>{{ summary.found }}</b><span>Found</span></div>
+    <div><b style="color:#1f5e3a">{{ summary.new }}</b><span>New</span></div>
+    <div><b style="color:#1f4f8a">{{ summary.dup }}</b><span>Already in Verzio</span></div>
+    <div><b style="color:#8a3214">{{ summary.skip }}</b><span>Chains, closed, no phone</span></div>
+  </div>
+  <form method="post" action="/admin/sales/find/{{ search.id }}/add">
+    <div class="s-table-wrap"><table class="vz-table">
+      <thead><tr><th style="width:34px"></th><th>Place</th><th>Check</th><th>Phone</th><th>★</th><th>Priority</th></tr></thead>
+      <tbody>{% for r in search.results %}<tr>
+        <td>{% if r.tag == 'new' and search.added is none %}<input type="checkbox" name="pick" value="{{ r.place_id }}" checked aria-label="Add {{ r.name }}">{% endif %}</td>
+        <td><b>{{ r.name }}</b><div class="s-muted">{{ r.address|truncate(70) }}</div></td>
+        <td><span class="s-flag fl-{{ r.tag }}">{{ r.why }}</span></td>
+        <td>{{ pretty_phone(r.phone) if r.phone else '–' }}</td>
+        <td>{{ r.rating or '–' }}{% if r.reviews %} <span class="s-muted">({{ r.reviews }})</span>{% endif %}</td>
+        <td>{{ r.priority }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% if search.added is none and summary.new %}
+    <div class="s-row" style="margin-top:14px">
+      <label class="s-field" style="flex-direction:row;align-items:center;gap:8px"><span>Give to</span>
+        <select name="owner" class="s-input" style="width:auto">{% for k, n in names.items() %}<option value="{{ k }}" {{ 'selected' if k == owner }}>{{ n }}</option>{% endfor %}</select></label>
+      <button class="vz-btn" type="submit"><i class="bi bi-plus-lg"></i> Add the ticked leads</button>
+    </div>
+    {% elif search.added is not none %}<p class="s-muted" style="margin:12px 0 0">{{ search.added }} added from this search.</p>{% endif %}
+  </form>
+</section>
+{% endif %}
+<p class="s-muted" style="margin-top:16px">How it checks: same Google place or same phone = already in Verzio. Known brands, or the same name twice in one search = chain. Disqualified leads stay out and show their old reason.</p>
+{% endblock %}

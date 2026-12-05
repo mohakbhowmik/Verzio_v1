@@ -1,0 +1,32 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage %}
+{% block title %}Import leads{% endblock %}
+{% block page_title %}Import leads{% endblock %}
+{% block content %}
+<p style="margin:0 0 10px"><a class="vz-link" href="/admin/sales/leads">← All leads</a></p>
+<div class="vz-head"><div><div class="vz-eyebrow">From the Google Sheet</div><h1>Import leads</h1>
+  <p>In the sheet open the <b>Leads</b> tab, then File → Download → Comma-separated values (.csv). Upload it here. Leads already in Verzio are skipped, so it's safe to import twice.</p></div></div>
+{% if preview %}
+<section class="vz-card">
+  <div class="vz-card-head"><h2>{{ preview.n }} leads in {{ preview.s.query }}</h2></div>
+  <div class="s-road" style="margin-bottom:14px">{% for st, n in preview.stages.items() %}{{ stage(st) }} <span class="s-muted">{{ n }}</span>{% endfor %}</div>
+  <form method="post" action="/admin/sales/import/{{ preview.s.id }}/confirm" class="s-stack">
+    <div class="s-field"><span>Who's who? Match the names in the sheet to accounts here</span></div>
+    {% for n in preview.reps %}
+    <div class="s-row" style="flex-wrap:nowrap"><span style="flex:1;font-weight:600">"{{ n }}" in the sheet</span>
+      <select name="rep_{{ n }}" class="s-input" style="width:auto" aria-label="{{ n }} is"><option value="">Nobody yet</option>{% for r in team %}<option value="{{ r.key }}" {{ 'selected' if preview.guess[n] == r.key }}>{{ r.name }}{{ ' (you)' if r.founder }}</option>{% endfor %}</select></div>
+    {% endfor %}
+    <p class="s-muted" style="margin:0">A rep without an account yet? Add them in Admin → Staff first, then upload again. Each area goes to whoever had most of its leads. {{ preview.areas }} areas found.</p>
+    <button class="vz-btn" type="submit" style="align-self:flex-start"><i class="bi bi-check2"></i> Import {{ preview.n }} leads</button>
+  </form>
+</section>
+{% else %}
+<section class="vz-card">
+  <form method="post" enctype="multipart/form-data" class="s-stack">
+    <label class="s-field"><span>Leads CSV</span><input type="file" name="file" accept=".csv,text/csv,text/plain" required class="s-input"></label>
+    <button class="vz-btn" type="submit" style="align-self:flex-start"><i class="bi bi-upload"></i> Check the file</button>
+  </form>
+  <p class="s-muted" style="margin:12px 0 0">{{ total }} leads in Verzio now.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -174,6 +174,12 @@ _TECHNICIAN_PATHS = [
     re.compile(r"^/admin/new-business/\d+$"),
     re.compile(r"^/admin/new-business/\d+/(connect-link|password-link|checklist|check)$"),
     re.compile(r"^/admin/me/password$"),
+    # Sales (sales/routes.py): their own calls, demos and week. Each page checks the lead is theirs.
+    re.compile(r"^/admin/sales$"),
+    re.compile(r"^/admin/sales/(today|demos|me|add|badge)$"),
+    re.compile(r"^/admin/sales/lead/\d+/(call|book|notfit|skip)$"),
+    re.compile(r"^/admin/sales/lead/\d+/booked/\d+$"),
+    re.compile(r"^/admin/sales/demo/\d+$"),
 ]
 
 

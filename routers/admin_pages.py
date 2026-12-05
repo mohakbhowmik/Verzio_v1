@@ -155,6 +155,14 @@ def overview(request: Request, db: Session) -> HTMLResponse:
 
     hour = (datetime.utcnow() + IST).hour
     greeting = "Good morning" if hour < 12 else ("Good afternoon" if hour < 17 else "Good evening")
+    try:                                     # the small "Sales this week" card (details live in Admin -> Sales)
+        from sales import engine as SE
+        cfg = SE.settings(db)
+        sales = {"week": SE.rep_week(db, None), "goal": SE.goal_progress(db, cfg),
+                 "board": SE.leaderboard(db, cfg)[:3]}
+    except Exception:
+        logger.exception("Sales card failed")
+        sales = None
     return templates.TemplateResponse(
         request=request, name="dashboard.html",
         context={
@@ -164,7 +172,7 @@ def overview(request: Request, db: Session) -> HTMLResponse:
             "running": running, "ending": ending, "pilots": pilots[:3], "added_week": len(added_week),
             "mrr": A.mrr(db), "needs": needs,
             "mrr_autopay": sum(A.monthly_value(p) for p in plans.values() if p.pay_method == "autopay"), "team": team, "recent": recent, "names": names,
-            "upcoming": upcoming[:4], "ago": _ago, "ist": IST, "inr": A.rupees,
+            "upcoming": upcoming[:4], "ago": _ago, "ist": IST, "inr": A.rupees, "sales": sales,
         },
     )
 

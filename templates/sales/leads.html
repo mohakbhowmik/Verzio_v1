@@ -1,0 +1,85 @@
+{% extends "sales/base.html" %}
+{% from "sales/_m.html" import stage %}
+{% block title %}Leads{% endblock %}
+{% block page_title %}Leads{% endblock %}
+{% block content %}
+<div class="vz-head">
+  <div><div class="vz-eyebrow">{{ counts.all|inr }} leads</div><h1>Leads</h1></div>
+  <div class="s-row"><a class="vz-btn ghost" href="/admin/sales/import"><i class="bi bi-upload"></i> Import</a><a class="vz-btn ghost" href="/admin/sales/add"><i class="bi bi-plus-lg"></i> Add</a><a class="vz-btn" href="/admin/sales/find"><i class="bi bi-search"></i> Find leads</a></div>
+</div>
+
+{% set chips = [('', 'All', counts.all), ('new', 'New', counts.new), ('trying', 'Trying', counts.trying), ('followup', 'Follow-up', counts.followup), ('demo_booked', 'Demo booked', counts.demo_booked), ('demo_held', 'Demo held', counts.demo_held), ('pilot', 'Pilot', counts.pilot), ('ready', 'Ready again', counts.ready), ('resting', 'Resting', counts.resting), ('disqualified', 'Disqualified', counts.disqualified), ('archived', 'Archived', counts.archived)] %}
+<nav class="s-chips scroll" aria-label="Stage" style="margin-bottom:12px">
+  {% for k, label, n in chips %}
+  <a class="s-pickl {{ 'on' if stage == k }}" href="{{ stage_url(k) }}">{{ label }} <span style="opacity:.65">{{ n }}</span></a>
+  {% endfor %}
+</nav>
+
+<form class="s-filter" method="get" style="margin-bottom:14px">
+  {% if stage %}<input type="hidden" name="stage" value="{{ stage }}">{% endif %}
+  <input type="search" name="q" value="{{ p.get('q', '') }}" placeholder="Name, phone, address" aria-label="Search" style="min-width:200px;flex:1">
+  <select name="area" aria-label="Area"><option value="">All areas</option>{% for a in areas %}<option {{ 'selected' if p.get('area') == a }}>{{ a }}</option>{% endfor %}</select>
+  <select name="rep" aria-label="Rep"><option value="">Everyone</option>{% for r in team %}<option value="{{ r.key }}" {{ 'selected' if p.get('rep') == r.key }}>{{ r.name }}</option>{% endfor %}<option value="none" {{ 'selected' if p.get('rep') == 'none' }}>Nobody</option></select>
+  <select name="cat" aria-label="Type"><option value="">All types</option>{% for c in cats %}<option {{ 'selected' if p.get('cat') == c }}>{{ c }}</option>{% endfor %}</select>
+  <button class="vz-btn small" type="submit">Filter</button>{% if keep %}<a class="vz-link" href="/admin/sales/leads">Clear</a>{% endif %}
+</form>
+
+<form method="post" action="/admin/sales/leads/bulk" id="bulk">
+  <input type="hidden" name="back" value="/admin/sales/leads?{{ qs }}">
+  <div class="s-filter s-hide-phone" style="margin-bottom:10px">
+    <span class="s-muted"><b id="nsel">0</b> ticked</span>
+    <select name="action" aria-label="Do with ticked leads">
+      <option value="">Do with ticked…</option>
+      <optgroup label="Give to">{% for r in team %}<option value="assign:{{ r.key }}">{{ r.name }}</option>{% endfor %}<option value="assign:none">Nobody</option></optgroup>
+      <optgroup label="Move"><option value="ready">Back on the list</option></optgroup>
+      <optgroup label="Disqualify">{% for r in reasons %}<option value="dq:{{ r }}">{{ r }}</option>{% endfor %}</optgroup>
+    </select>
+    <button class="vz-btn ghost small" type="submit">Apply</button>
+  </div>
+
+  <div class="s-table-wrap s-hide-phone">
+  <table class="vz-table">
+    <thead><tr><th style="width:34px"><input type="checkbox" id="all" aria-label="Tick all on this page"></th><th>Business</th><th>Stage</th><th>Area</th><th>Rep</th><th>Next</th><th>Last</th><th>★</th></tr></thead>
+    <tbody>
+    {% for l in rows %}
+    <tr>
+      <td><input type="checkbox" name="ids" value="{{ l.id }}" aria-label="Tick {{ l.name }}"></td>
+      <td><a href="/admin/sales/leads/{{ l.id }}">{{ l.name }}</a><div class="s-muted">{{ l.category or '' }}{% if l.phone %} · {{ pretty_phone(l.phone) }}{% endif %}</div></td>
+      <td>{{ stage(l.stage) }}{% if l.stage == 'disqualified' and l.last_reason %}<div class="s-muted">{{ l.last_reason }}</div>{% endif %}</td>
+      <td>{{ l.area or '–' }}</td>
+      <td>{{ names.get(l.assigned_to, '–') if l.assigned_to else '–' }}</td>
+      <td>{% if l.next_at and l.stage not in ('disqualified', 'archived') %}<span class="{{ 'vz-badge risk' if l.next_at.date() < today and l.stage in ('trying','followup','demo_held') }}">{{ l.next_at.strftime('%d %b') }}</span>{% else %}<span class="s-muted">–</span>{% endif %}</td>
+      <td>{% if l.last_call_at %}{{ OUTCOMES.get(l.last_outcome, (l.last_outcome or '',))[0] }}<div class="s-muted">{{ l.last_call_at.strftime('%d %b') }}</div>{% else %}<span class="s-muted">Never called</span>{% endif %}</td>
+      <td>{{ l.rating or '' }}{% if l.priority %} <span class="s-muted">{{ l.priority }}</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="s-empty">No leads match.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</form>
+
+<div class="s-pcards">
+  {% for l in rows %}
+  <a class="s-pcard" href="/admin/sales/leads/{{ l.id }}">
+    <div class="s-between"><b>{{ l.name }}</b>{{ stage(l.stage) }}</div>
+    <div class="d">{{ l.area or 'No area' }} · {{ names.get(l.assigned_to, 'Nobody') if l.assigned_to else 'Nobody' }}{% if l.next_at and l.stage not in ('disqualified','archived') %} · next {{ l.next_at.strftime('%d %b') }}{% endif %}</div>
+  </a>
+  {% else %}<p class="s-empty">No leads match.</p>{% endfor %}
+</div>
+
+{% if pages > 1 %}
+<nav class="s-pager" aria-label="Pages">
+  {% if page > 1 %}<a class="vz-btn ghost small" href="?{{ qs }}{{ '&' if qs }}page={{ page - 1 }}">← Previous</a>{% endif %}
+  <span class="s-muted" style="align-self:center">Page {{ page }} of {{ pages }} · {{ total }} leads</span>
+  {% if page < pages %}<a class="vz-btn ghost small" href="?{{ qs }}{{ '&' if qs }}page={{ page + 1 }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){var a=document.getElementById("all"),f=document.getElementById("bulk"),n=document.getElementById("nsel");
+function c(){n.textContent=f.querySelectorAll("input[name=ids]:checked").length;}
+if(a)a.addEventListener("change",function(){f.querySelectorAll("input[name=ids]").forEach(function(x){x.checked=a.checked});c();});
+f.addEventListener("change",c);})();
+</script>
+{% endblock %}

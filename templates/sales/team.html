@@ -1,0 +1,89 @@
+{% extends "sales/base.html" %}
+{% block title %}Team & rewards{% endblock %}
+{% block page_title %}Team &amp; rewards{% endblock %}
+{% block content %}
+<div class="vz-head"><div><div class="vz-eyebrow">Sales team</div><h1>Team &amp; rewards</h1><p>Who sells, which areas they own, the targets they aim at and what each step is worth.</p></div>
+  <a class="vz-btn ghost" href="/admin/staff"><i class="bi bi-person-plus"></i> Add a salesperson (Staff)</a></div>
+
+<div class="vz-bizgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:18px">
+  {% for c in cards %}
+  <section class="vz-card" style="padding:18px">
+    <div class="s-row" style="flex-wrap:nowrap"><span class="s-av {{ 'br' if c.founder }}">{{ c.initials }}</span><div style="flex:1;min-width:0"><b>{{ c.name }}</b>{% if c.founder %} <span class="s-muted">you</span>{% endif %}<div class="s-muted">L{{ c.lvl.n }} {{ c.lvl.name }} · {{ c.pts|inr }} pts</div></div>{% if c.streak %}<span class="s-streak" style="color:#a2782f"><i class="bi bi-fire"></i>{{ c.streak }}</span>{% endif %}</div>
+    <div class="s-muted" style="margin:10px 0 6px">{{ c.areas|join(', ') if c.areas else 'No areas yet' }} · {{ c.leads }} open leads</div>
+    <div class="vz-kv"><span>Calls this week</span><b>{{ c.calls }}</b></div>
+    <div class="vz-kv"><span>Demos booked / held</span><b>{{ c.booked }} / {{ c.held }}</b></div>
+    <div class="vz-kv"><span>Pilots</span><b>{{ c.pilots }}</b></div>
+  </section>
+  {% endfor %}
+</div>
+
+<div class="s-grid2">
+  <div class="s-stack" style="gap:18px">
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Targets</h2><span class="s-muted">per rep</span></div>
+      <form method="post" class="s-stack"><input type="hidden" name="section" value="targets">
+        <div class="s-form-grid">{% for k, label in [('calls_day','Calls a day'),('calls_week','Calls a week'),('reached_week','Owners reached a week'),('booked_week','Demos booked a week'),('held_week','Demos held a week'),('pilots_week','Pilots a week')] %}
+          <label class="s-field"><span>{{ label }}</span><input type="number" name="{{ k }}" value="{{ cfg.targets[k] }}" min="0"></label>{% endfor %}</div>
+        <button class="vz-btn small" type="submit" style="align-self:flex-start">Save targets</button></form>
+    </section>
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Points</h2></div>
+      <form method="post" class="s-stack"><input type="hidden" name="section" value="points">
+        <div class="s-form-grid">{% for k, label in [('call','Each call'),('reached','Reached the owner'),('demo_booked','Demo booked'),('demo_held','Demo held'),('pilot','Pilot signed'),('setup','Setup on time'),('daily','Daily target hit')] %}
+          <label class="s-field"><span>{{ label }}</span><input type="number" name="{{ k }}" value="{{ cfg.points[k] }}" min="0"></label>{% endfor %}</div>
+        <button class="vz-btn small" type="submit" style="align-self:flex-start">Save points</button></form>
+      <div class="vz-card-head" style="margin-top:16px"><h2>Levels</h2></div>
+      {% for need, name in levels %}<div class="vz-kv"><span>L{{ loop.index }} · {{ name }}</span><b>{{ need|inr }} pts</b></div>{% endfor %}
+      <div class="vz-card-head" style="margin-top:16px"><h2>Badges</h2></div>
+      <div class="s-badges">{% for k, name, icon, how in badges %}<div class="s-badge"><i class="bi {{ icon }}"></i><b>{{ name }}</b><small>{{ how }}</small></div>{% endfor %}</div>
+    </section>
+  </div>
+  <div class="s-stack" style="gap:18px">
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>My sales account</h2></div>
+      <form method="post" class="s-stack" style="gap:10px"><input type="hidden" name="section" value="me">
+        <label class="s-field"><span>My name on the leaderboard</span><input type="text" name="founder_name" value="{{ cfg.founder_name }}"></label>
+        <label class="s-check"><input type="checkbox" name="show_founder" {{ 'checked' if cfg.show_founder }}> Show me on the leaderboard</label>
+        <button class="vz-btn small" type="submit" style="align-self:flex-start">Save</button></form>
+    </section>
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>Who's on the team</h2></div>
+      {% if staff %}
+      <form method="post" class="s-stack" style="gap:6px"><input type="hidden" name="section" value="staff">
+        {% for s in staff %}<label class="s-check"><input type="checkbox" name="on_{{ s.id }}" {{ '' if s.id in (cfg.off_team or []) else 'checked' }}> {{ s.name }}</label>{% endfor %}
+        <button class="vz-btn small" type="submit" style="align-self:flex-start;margin-top:6px">Save</button></form>
+      <p class="s-muted" style="margin:8px 0 0">Staff log in with their own phone and password and see only their own leads.</p>
+      {% else %}<p class="s-empty">No staff accounts yet. <a href="/admin/staff">Add your reps in Staff</a>; they log in on their phones.</p>{% endif %}
+    </section>
+    <section class="vz-card" id="areas">
+      <div class="vz-card-head"><h2>Area owners</h2></div>
+      <form method="post" class="s-stack" style="gap:8px"><input type="hidden" name="section" value="areas">
+        {% for a in areas %}
+        <div class="s-row" style="flex-wrap:nowrap"><span style="flex:1;font-weight:600">{{ a.name }}</span>
+          <select name="owner_{{ a.name }}" class="s-input" style="width:auto" aria-label="Owner of {{ a.name }}"><option value="">Nobody</option>{% for r in team %}<option value="{{ r.key }}" {{ 'selected' if a.owner == r.key }}>{{ r.name }}</option>{% endfor %}</select>
+          <label class="s-muted" style="white-space:nowrap"><input type="checkbox" name="del_{{ a.name }}"> remove</label></div>
+        {% else %}<p class="s-empty">Areas appear when you import the sheet or find leads.</p>{% endfor %}
+        <div class="s-row" style="flex-wrap:nowrap;margin-top:6px"><input class="s-input" type="text" name="new_area" placeholder="New area" style="flex:1" aria-label="New area">
+          <select name="new_owner" class="s-input" style="width:auto" aria-label="Owner of the new area"><option value="">Nobody</option>{% for r in team %}<option value="{{ r.key }}">{{ r.name }}</option>{% endfor %}</select></div>
+        <label class="s-check"><input type="checkbox" name="apply"> Also move the area's new and ready-again leads to the new owner</label>
+        <button class="vz-btn small" type="submit" style="align-self:flex-start">Save areas</button></form>
+    </section>
+    <section class="vz-card">
+      <div class="vz-card-head"><h2>The push &amp; demo days</h2></div>
+      <form method="post" class="s-stack" style="gap:10px"><input type="hidden" name="section" value="goal">
+        <div class="s-form-grid">
+          <label class="s-field"><span>Pilots goal</span><input type="number" name="pilots" value="{{ cfg.goal.pilots }}" min="1"></label>
+          <label class="s-field"><span>From</span><input type="date" name="start" value="{{ cfg.goal.start }}"></label>
+          <label class="s-field"><span>By</span><input type="date" name="end" value="{{ cfg.goal.end }}"></label>
+          <label class="s-field"><span>Loyalty pilot ₹</span><input type="number" name="price_loyalty" value="{{ cfg.prices.loyalty }}"></label>
+          <label class="s-field"><span>Book + Loyalty ₹</span><input type="number" name="price_both" value="{{ cfg.prices.both }}"></label>
+        </div>
+        <div class="s-field"><span>Demo days</span></div>
+        <div class="s-chips">{% for i, d in [(0,'Mon'),(1,'Tue'),(2,'Wed'),(3,'Thu'),(4,'Fri'),(5,'Sat')] %}<div class="s-pick"><input type="checkbox" name="demo_days" id="dd{{ i }}" value="{{ i }}" {{ 'checked' if i in cfg.demo_days }}><label for="dd{{ i }}">{{ d }}</label></div>{% endfor %}</div>
+        <label class="s-field"><span>Demo slots (24-hour, comma separated)</span><input type="text" name="slots" value="{{ cfg.slots|join(', ') }}"></label>
+        <label class="s-field"><span>Razorpay payment link (optional, reps send it on WhatsApp)</span><input type="text" name="pay_link" value="{{ cfg.pay_link }}" placeholder="https://rzp.io/..."></label>
+        <button class="vz-btn small" type="submit" style="align-self:flex-start">Save</button></form>
+    </section>
+  </div>
+</div>
+{% endblock %}
