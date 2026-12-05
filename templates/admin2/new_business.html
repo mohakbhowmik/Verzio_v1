@@ -1,0 +1,153 @@
+{% extends "admin2/base.html" %}
+{% block title %}Add a business{% endblock %}
+{% block content %}
+<a href="/admin/my" style="font-size:14px;font-weight:600;color:#7a5523">← Cancel</a>
+<header>
+  <div class="eyebrow">NEW BUSINESS · STEP <span id="stepNo">{{ step }}</span> OF 4</div>
+  <h1 class="big" id="stepTitle">Who is this business?</h1>
+</header>
+<div class="steps" aria-label="Steps">
+  <span class="s" data-pill="1">1. Business &amp; owner</span>
+  <span class="s" data-pill="2">2. What they bought</span>
+  <span class="s" data-pill="3">3. Hours</span>
+  <span class="s">4. Connect &amp; check</span>
+</div>
+{% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
+
+<div class="row2">
+<form class="card wide" method="post" action="/admin/new-business" id="nb" novalidate>
+
+  <section data-step="1" class="stack">
+    <div><label class="lbl" for="name">Business name</label>
+      <input class="inp" id="name" name="name" value="{{ f.name }}" placeholder="e.g. Bean There Cafe" data-req="Type the business name."></div>
+    <div><span class="lbl">What kind of business?</span>
+      <div class="chips">
+      {% for key, label in types %}
+        <label class="chip"><input class="sr" type="radio" name="kind" value="{{ key }}" {{ 'checked' if f.kind == key }}><span>{{ label }}</span></label>
+      {% endfor %}
+      </div></div>
+    <div class="grid2">
+      <div><label class="lbl" for="owner_name">Owner's name</label>
+        <input class="inp" id="owner_name" name="owner_name" value="{{ f.owner_name }}" placeholder="e.g. Priya Shah" data-req="Type the owner's name."></div>
+      <div><label class="lbl" for="owner_phone">Owner's WhatsApp number</label>
+        <input class="inp" id="owner_phone" name="owner_phone" value="{{ f.owner_phone }}" inputmode="tel" placeholder="98765 43210" data-req="Type the owner's WhatsApp number.">
+        <div class="hint">They log in with this, and alerts go here.</div></div>
+    </div>
+    <div><label class="lbl" for="owner_email">Owner's email <span style="font-weight:400;color:#5d6a65">(optional)</span></label>
+      <input class="inp" id="owner_email" name="owner_email" type="email" value="{{ f.owner_email }}" placeholder="owner@cafe.com"></div>
+    <div class="hint">Time zone: India (IST).</div>
+  </section>
+
+  <section data-step="2" class="stack">
+    <div><span class="lbl">Which product?</span>
+      <div class="choices" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      {% for key, label, sub in products %}
+        <label class="choice"><input type="radio" name="product" value="{{ key }}" {{ 'checked' if f.product == key }}><span><b>{{ label }}</b><small>{{ sub }}</small></span></label>
+      {% endfor %}
+      </div></div>
+    <div><span class="lbl">Which plan?</span>
+      <div class="choices" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      {% for key, label, sub in plans %}
+        <label class="choice"><input type="radio" name="plan" value="{{ key }}" {{ 'checked' if f.plan == key }}><span><b>{{ label }}</b>
+          <small class="price" data-loyalty="{{ prices[key].loyalty }}" data-book="{{ prices[key].book }}" data-both="{{ prices[key].both }}">{% if prices[key].loyalty %}₹{{ '{:,}'.format(prices[key][f.product]) }}{% else %}Free{% endif %}</small>
+          <small>{{ sub }}</small></span></label>
+      {% endfor %}
+      </div></div>
+    <div class="box grid2" id="pilotBox">
+      <div id="billWrap"><label class="lbl" for="avg_bill">Average bill (₹)</label>
+        <input class="inp" id="avg_bill" name="avg_bill" value="{{ f.avg_bill }}" inputmode="numeric" placeholder="450">
+        <div class="hint">Agreed with the owner. It decides the guarantee, and is locked after saving.</div></div>
+      <div><label class="lbl" for="start_date">Pilot starts</label>
+        <input class="inp" id="start_date" name="start_date" type="date" value="{{ f.start_date }}">
+        <div class="hint">Ends by itself after 90 days.</div></div>
+    </div>
+  </section>
+
+  <section data-step="3" class="stack">
+    <div class="grid2">
+      <div><label class="lbl" for="open">Opens</label><input class="inp" id="open" name="open" type="time" value="{{ f.open }}"></div>
+      <div><label class="lbl" for="close">Closes</label><input class="inp" id="close" name="close" type="time" value="{{ f.close }}"></div>
+    </div>
+    <div><span class="lbl">Closed on <span style="font-weight:400;color:#5d6a65">(leave all empty if open every day)</span></span>
+      <div class="chips">
+      {% for key, label in days %}
+        <label class="chip"><input class="sr" type="checkbox" name="closed_{{ key }}" {{ 'checked' if key in f.closed }}><span>{{ label }}</span></label>
+      {% endfor %}
+      </div></div>
+    <div class="box" id="loyaltyNote"><b>Rewards are set up already:</b> welcome bonus +10, +10 per visit, and a first reward at 40 points (the 3rd visit). The owner can change these later in their portal.</div>
+    <div class="hint">Different hours on some days, or a lunch break? Save first; the founder can adjust it in Businesses.</div>
+  </section>
+
+  <div class="foot">
+    <button type="button" class="btn ghost" id="back">← Back</button>
+    <button type="button" class="btn" id="next">Next →</button>
+    <button type="submit" class="btn brass" id="save">Save and connect WhatsApp →</button>
+  </div>
+</form>
+
+<aside class="tip narrow">
+  <div class="t">WHAT TO SAY</div>
+  <p id="tip">{{ tips[step] }}</p>
+</aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var titles = {1: "Who is this business?", 2: "What are they buying?", 3: "When are they open?"};
+  var tips = {1: {{ tips[1]|tojson }}, 2: {{ tips[2]|tojson }}, 3: {{ tips[3]|tojson }}};
+  var step = {{ step if step in [1, 2, 3] else 1 }};
+  var form = document.getElementById("nb");
+  function val(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ""; }
+  function show(n) {
+    step = n;
+    document.querySelectorAll("[data-step]").forEach(function (s) { s.hidden = +s.dataset.step !== n; });
+    document.querySelectorAll("[data-pill]").forEach(function (p) {
+      var k = +p.dataset.pill; p.className = "s" + (k === n ? " on" : k < n ? " done" : "");
+    });
+    document.getElementById("stepNo").textContent = n;
+    document.getElementById("stepTitle").textContent = titles[n];
+    document.getElementById("tip").textContent = tips[n];
+    document.getElementById("back").style.visibility = n === 1 ? "hidden" : "visible";
+    document.getElementById("next").hidden = n === 3;
+    document.getElementById("save").hidden = n !== 3;
+    window.scrollTo(0, 0);
+  }
+  function refresh() {
+    var product = val("product") || "loyalty", plan = val("plan");
+    document.querySelectorAll(".price").forEach(function (el) {
+      var p = +el.dataset[product]; el.textContent = p ? "₹" + p.toLocaleString("en-IN") : "Free";
+    });
+    document.getElementById("pilotBox").hidden = plan !== "pilot";
+    document.getElementById("billWrap").hidden = product === "book";
+    document.getElementById("loyaltyNote").hidden = product === "book";
+  }
+  function ok() {
+    var bad = null;
+    form.querySelectorAll('[data-step="' + step + '"] [data-req]').forEach(function (el) {
+      if (!bad && !el.value.trim()) bad = el;
+    });
+    if (step === 2 && val("plan") === "pilot" && val("product") !== "book" && !document.getElementById("avg_bill").value.trim()) {
+      bad = document.getElementById("avg_bill"); bad.dataset.req = "Type the average bill you agreed with the owner.";
+    }
+    if (bad) { alertBox(bad.dataset.req); bad.focus(); return false; }
+    alertBox(""); return true;
+  }
+  function alertBox(msg) {
+    var el = document.getElementById("jsErr");
+    if (!el) { el = document.createElement("div"); el.id = "jsErr"; el.className = "alert err"; el.setAttribute("role", "alert");
+      form.insertBefore(el, form.firstChild); }
+    el.textContent = msg; el.hidden = !msg;
+  }
+  document.getElementById("next").addEventListener("click", function () { if (ok()) show(step + 1); });
+  document.getElementById("back").addEventListener("click", function () { show(step - 1); });
+  form.addEventListener("change", refresh);
+  form.addEventListener("submit", function (e) { if (!ok()) e.preventDefault(); });
+  form.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && step < 3) { e.preventDefault(); if (ok()) show(step + 1); }
+  });
+  refresh(); show(step);
+})();
+</script>
+{% endblock %}

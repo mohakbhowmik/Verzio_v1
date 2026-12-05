@@ -1,0 +1,63 @@
+{% extends "admin2/base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<header>
+  <div class="eyebrow">TEAM</div>
+  <h1 class="big">Staff</h1>
+  <p class="lead">Technicians log in on the admin page with their phone number. They can add businesses and set them up, and only see the ones they added. No revenue, subscriptions, pilots or other businesses.</p>
+</header>
+{% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="alert ok" role="status">{{ notice }}</div>{% endif %}
+
+<div class="card scroll" style="padding:22px 10px 8px">
+  <table class="t">
+    <thead><tr><th>NAME</th><th>LOGIN</th><th>BUSINESSES ADDED</th><th>LAST SIGN-IN</th><th>STATUS</th><th></th></tr></thead>
+    <tbody>
+    {% for s in staff %}
+    <tr>
+      <td style="font-weight:700">{{ s.name }}<div class="hint" style="margin-top:2px">{{ roles.get(s.role, s.role) }}</div></td>
+      <td>{{ s.phone }}</td>
+      <td>{{ counts.get(s.id, 0) }}</td>
+      <td>{{ s.last_login_at.strftime('%d %b, %H:%M') if s.last_login_at else 'Never' }}</td>
+      <td><span class="pill {{ 'live' if s.is_active else 'offline' }}">{{ 'Active' if s.is_active else 'Switched off' }}</span></td>
+      <td style="white-space:nowrap">
+        <form method="post" action="/admin/staff/{{ s.id }}/toggle" style="display:inline;margin:0">
+          <button class="btn ghost small" type="submit">{{ 'Switch off' if s.is_active else 'Switch on' }}</button></form>
+        <details style="display:inline-block;margin-left:6px"><summary class="btn ghost small" style="list-style:none">New password</summary>
+          <form method="post" action="/admin/staff/{{ s.id }}/password" style="margin-top:8px;display:flex;gap:8px">
+            <label class="sr" for="pw{{ s.id }}">New password for {{ s.name }}</label>
+            <input class="inp" id="pw{{ s.id }}" name="password" type="text" minlength="{{ minimum }}" placeholder="{{ minimum }}+ characters" style="padding:9px 12px;font-size:14px">
+            <button class="btn small" type="submit">Set</button></form></details>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="hint">No staff yet. Add your first technician on the right.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="row2">
+<form class="narrow card stack" method="post" action="/admin/staff">
+  <h2 class="h2" style="margin:0">Add a technician</h2>
+  <div><label class="lbl" for="sn">Name</label><input class="inp" id="sn" name="name" value="{{ form.name }}" required></div>
+  <div><label class="lbl" for="sp">Mobile number</label><input class="inp" id="sp" name="phone" value="{{ form.phone }}" inputmode="tel" placeholder="98765 43210" required>
+    <div class="hint">They log in with this number.</div></div>
+  <div><label class="lbl" for="spw">First password</label><input class="inp" id="spw" name="password" type="text" minlength="{{ minimum }}" required>
+    <div class="hint">At least {{ minimum }} characters. Tell them in person; they can change it under My password.</div></div>
+  <button class="btn" type="submit">Add technician</button>
+</form>
+
+<div class="wide card">
+  <h2 class="h2">Recent activity</h2>
+  {% for e in events %}
+  <div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #efe6d6;font-size:15px">
+    <span>{{ e.message }}{% if e.business_id and names.get(e.business_id) %} <span class="hint">· {{ names[e.business_id] }}</span>{% endif %}</span>
+    <span class="hint" style="margin:0;white-space:nowrap">{{ e.created_at.strftime('%d %b, %H:%M') }} UTC</span>
+  </div>
+  {% else %}
+  <p class="hint">Nothing yet.</p>
+  {% endfor %}
+</div>
+</div>
+{% endblock %}

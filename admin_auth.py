@@ -125,15 +125,37 @@ def clear_failures(ip: str) -> None:
 # Middleware
 # ------------------------------------------------------------------------
 
+def _forbidden_page(staff: dict) -> Response:
+    from fastapi.templating import Jinja2Templates
+    from starlette.responses import HTMLResponse
+    tpl = Jinja2Templates(directory="templates").get_template("admin2/forbidden.html")
+    return HTMLResponse(tpl.render(who=staff), status_code=403)
+
+
 async def admin_auth_middleware(request: Request, call_next):
     path = request.url.path
     if not _is_admin_path(path) or path in PUBLIC_ADMIN_PATHS:
         return await call_next(request)
 
     if session_valid(request.cookies.get(ADMIN_COOKIE)):
+        request.state.admin = {"role": "founder", "name": "Founder", "staff_id": None}
         return await call_next(request)
 
     browser = _is_browser_page(request)
+
+    # Staff accounts (Admin -> Staff): only the pages their role allows. See staff_access.py.
+    from staff_access import STAFF_COOKIE, staff_from_token, technician_may_open
+    staff = staff_from_token(request.cookies.get(STAFF_COOKIE))
+    if staff is not None:
+        request.state.admin = staff
+        if path == "/admin":
+            return RedirectResponse(url="/admin/my", status_code=303)
+        if technician_may_open(path):
+            return await call_next(request)
+        logger.warning("Staff #%s blocked from %s %s", staff["staff_id"], request.method, path)
+        if browser:
+            return _forbidden_page(staff)
+        return Response(status_code=403, content="Not available for your account")
     auth_header = request.headers.get("authorization")
     if not browser and _basic_valid(auth_header):
         return await call_next(request)          # scripts and tests

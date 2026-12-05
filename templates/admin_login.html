@@ -35,7 +35,7 @@
     {% if notice %}<div class="msg ok" role="status">{{ notice }}</div>{% endif %}
     <form method="post" action="/admin/login">
       <input type="hidden" name="next" value="{{ next }}">
-      <label for="username">Username</label>
+      <label for="username">Username or phone number</label>
       <input id="username" name="username" autocomplete="username" required autofocus>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>

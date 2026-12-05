@@ -188,6 +188,13 @@ async def login_page(request: Request, db: Session = Depends(get_db)):
     )
 
 
+def _canonical_login_phone(identifier: str) -> str:
+    if "@" in identifier:
+        return ""
+    from whatsapp_client import canonical_phone
+    return canonical_phone(identifier, "Asia/Kolkata")
+
+
 @router.post("/login")
 async def login_action(
     request: Request,
@@ -212,6 +219,8 @@ async def login_action(
         or_(
             Owner.email == clean_identifier,
             Owner.phone_number == clean_identifier,
+            # "98765 43210", "+91 98765-43210" etc. match the stored 919876543210.
+            Owner.phone_number == (_canonical_login_phone(clean_identifier) or clean_identifier),
         )
     ).first()
 

@@ -1,0 +1,74 @@
+/* admin2.css: the new admin look (emerald, brass, cream). Used by templates/admin2/. */
+:root{--em:#173b32;--em2:#0f2a23;--brass:#c79a5a;--brass-ink:#7a5523;--cream:#f6efe3;--line:#ece2cf;--soft:#efe6d6;
+--ink:#1d2a26;--muted:#5d6a65;--good:#1f5e3a;--good-bg:#e4f1e8;--bad:#a83c28;--bad-bg:#f6dcd4;--warn:#8a5a12;--warn-bg:#f6e6c6}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--cream);font-family:'Hanken Grotesk',system-ui,sans-serif;color:var(--ink)}
+a{color:var(--em);text-decoration:none}a:hover{color:var(--em2)}
+.shell{min-height:100vh;display:flex;flex-wrap:wrap}
+.side{flex:1 1 240px;max-width:256px;background-color:var(--em);background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:14px 14px;padding:28px 16px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 6px}
+.brand .mark{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--brass);display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:22px;color:var(--brass)}
+.brand .word{font-family:Fraunces,serif;color:#fff;font-size:24px;line-height:1}
+.brand .sub{color:var(--brass);font-size:11px;letter-spacing:.14em;font-weight:700;margin-top:4px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav .grp{font-size:11px;letter-spacing:.12em;color:#8fa79c;font-weight:700;padding:16px 14px 6px}
+.nav a,.nav button{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;color:#d9e2dc;font-size:15px;background:none;border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
+.nav a:hover,.nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.on{background:var(--brass);color:var(--em);font-weight:600}
+.who{margin-top:auto;background:rgba(0,0,0,.18);border-radius:14px;padding:14px 16px;color:#d9e2dc;font-size:13px;line-height:1.6}
+.who b{color:#fff;font-weight:600}
+.main{flex:999 1 560px;min-width:0;padding:36px 48px 56px;display:flex;flex-direction:column;gap:22px;max-width:1200px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--brass-ink)}
+h1.big{margin:8px 0 6px;font-family:Fraunces,serif;font-weight:300;font-size:46px;line-height:1.05;color:var(--em)}
+.lead{margin:0;color:#4d5a55;font-size:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 28px}
+.h2{margin:0 0 12px;font-family:Fraunces,serif;font-weight:400;font-size:26px;color:var(--em)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:12px;border:0;background:var(--em);color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.btn:hover{background:var(--em2);color:#fff}
+.btn.ghost{background:#fff;color:var(--em);border:1px solid #dccfb6}
+.btn.brass{background:var(--brass);color:var(--em)}
+.btn.small{padding:9px 14px;font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.live{background:var(--good-bg);color:var(--good)}.pill.offline{background:var(--bad-bg);color:#8a2f1e}
+.pill.waiting{background:var(--warn-bg);color:#6b440c}.pill.plain{background:#f1ead9;color:#5a4318}
+.alert{border-radius:14px;padding:14px 16px;font-size:15px}
+.alert.err{background:var(--bad-bg);color:#7a2616}.alert.ok{background:var(--good-bg);color:var(--good)}
+.lbl{display:block;font-weight:600;font-size:15px;margin-bottom:8px}
+.inp{width:100%;padding:14px 16px;border:1px solid #dccfb6;border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.inp:focus{outline:2px solid var(--brass);outline-offset:1px}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.stack{display:flex;flex-direction:column;gap:20px}
+.steps{display:flex;flex-wrap:wrap;gap:10px}
+.steps .s{padding:10px 16px;border-radius:999px;font-size:14px;border:1px solid #dccfb6;background:#fff;color:#4d5a55}
+.steps .s.on{border-color:var(--em);background:var(--em);color:#fff;font-weight:700}
+.steps .s.done{border-color:var(--brass);background:var(--brass);color:var(--em);font-weight:600}
+.choices{display:grid;gap:12px}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice span{display:block;padding:16px;border-radius:14px;border:1px solid #dccfb6;background:#fff;cursor:pointer;height:100%}
+.choice span b{display:block;font-size:16px}
+.choice span small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.choice input:checked+span{border:2px solid var(--em);background:#eef4f0;color:var(--em)}
+.choice input:focus-visible+span{outline:2px solid var(--brass)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip span{display:inline-block;padding:12px 18px;border-radius:999px;border:1px solid #dccfb6;background:#fff;font-size:15px;cursor:pointer}
+.chip input:checked+span{background:var(--em);border-color:var(--em);color:#fff;font-weight:600}
+.box{background:#faf5ea;border-radius:16px;padding:18px}
+.tip{background-color:var(--em);background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:14px 14px;color:#fff;border-radius:22px;padding:24px}
+.tip .t{font-size:12px;letter-spacing:.12em;font-weight:700;color:var(--brass)}
+.tip p{font-family:Fraunces,serif;font-weight:300;font-size:21px;line-height:1.4;margin:12px 0 0}
+.row2{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.row2>.wide{flex:3 1 520px;min-width:0}.row2>.narrow{flex:1 1 260px;min-width:0}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:26px;padding-top:20px;border-top:1px solid var(--soft)}
+.chk{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--soft);font-size:16px}
+.chk input{accent-color:var(--em);width:20px;height:20px}
+table.t{width:100%;border-collapse:collapse;min-width:760px}
+table.t th{text-align:left;font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:0 14px 12px}
+table.t td{padding:16px 14px;border-top:1px solid var(--soft);vertical-align:middle;font-size:15px}
+.scroll{overflow-x:auto}
+.copy{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.copy input{flex:1 1 280px}
+.sr{position:absolute;left:-9999px}
+@media (max-width:700px){.main{padding:24px 18px 40px}.grid2{grid-template-columns:1fr}h1.big{font-size:36px}.side{max-width:none}}

@@ -88,6 +88,8 @@ from routers.admin_subscriptions import router as subscriptions_router
 from routers.admin_messages import router as messages_router
 from routers.admin_login import router as admin_login_router
 from routers.admin_security import router as admin_security_router
+from routers.admin_onboard import router as admin_onboard_router
+from routers.admin_staff import router as admin_staff_router
 from routers.whatsapp_onboarding import admin_router as whatsapp_admin_router
 from routers.whatsapp_onboarding import public_router as onboarding_router
 from whatsapp_accounts import (
@@ -164,6 +166,8 @@ app.middleware("http")(loyalty_only_guard)
 app.middleware("http")(tables_guard)
 
 app.include_router(admin_security_router)
+app.include_router(admin_onboard_router)
+app.include_router(admin_staff_router)
 app.include_router(business_router)
 app.include_router(services_router)
 app.include_router(system_router)

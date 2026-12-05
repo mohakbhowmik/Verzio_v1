@@ -1,0 +1,70 @@
+{% extends "admin2/base.html" %}
+{% block title %}Set up {{ biz.name }}{% endblock %}
+{% block content %}
+<a href="/admin/my" style="font-size:14px;font-weight:600;color:#7a5523">← {{ 'Setup tracker' if who.role == 'founder' else 'My businesses' }}</a>
+<header>
+  <div class="eyebrow">NEW BUSINESS · STEP 4 OF 4</div>
+  <h1 class="big">Connect {{ biz.name }}</h1>
+  <p class="lead">Owner: {{ owner.full_name if owner else '—' }} · {{ biz.manager_phone_number }}
+    {% if plan %} · {{ {'loyalty':'Loyalty','book':'Book','both':'Book + Loyalty'}[plan.products] }}, {{ {'pilot':'Pilot','monthly':'Monthly','yearly':'Yearly','test':'Test'}[plan.kind] }}{% if plan.kind == 'pilot' and plan.avg_bill %} · average bill ₹{{ plan.avg_bill }} (locked){% endif %}{% endif %}</p>
+</header>
+<div class="steps">
+  <span class="s done">1. Business &amp; owner</span><span class="s done">2. What they bought</span>
+  <span class="s done">3. Hours</span><span class="s on">4. Connect &amp; check</span>
+</div>
+{% if error %}<div class="alert err" role="alert">{{ error }}</div>{% endif %}
+{% if saved %}<div class="alert ok" role="status">Checklist saved.</div>{% endif %}
+
+<div class="row2">
+<div class="wide stack">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <h2 class="h2" style="margin:0">WhatsApp</h2>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span class="pill {{ status.key }}">{{ status.label }}</span>
+        <form method="post" action="/admin/new-business/{{ biz.id }}/check" style="margin:0"><button class="btn ghost small" type="submit">Check now</button></form>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <form method="post" action="/admin/new-business/{{ biz.id }}/connect-link" style="margin:0">
+        <button class="btn" type="submit" style="width:100%;flex-direction:column;align-items:flex-start;padding:18px">1. Create WhatsApp connect link
+          <span style="font-weight:400;font-size:13px;color:#c7d3cd">Owner opens it on a laptop</span></button>
+      </form>
+      <form method="post" action="/admin/new-business/{{ biz.id }}/password-link" style="margin:0">
+        <button class="btn" type="submit" style="width:100%;flex-direction:column;align-items:flex-start;padding:18px">2. Create set-password link
+          <span style="font-weight:400;font-size:13px;color:#c7d3cd">For their Verzio portal</span></button>
+      </form>
+    </div>
+    {% if connect_url %}
+    <div class="box" style="margin-top:16px">
+      <label class="lbl" for="cu">Connect link (works for a limited time)</label>
+      <div class="copy"><input class="inp" id="cu" value="{{ connect_url }}" readonly onclick="this.select()">
+        {% if connect_wa %}<a class="btn brass" href="{{ connect_wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>{% endif %}</div>
+      <div class="hint">Or open it right now on the owner's laptop and go through Meta's screens together.</div>
+    </div>
+    {% endif %}
+    {% if password_url %}
+    <div class="box" style="margin-top:16px">
+      <label class="lbl" for="pu">Set-password link (works once)</label>
+      <div class="copy"><input class="inp" id="pu" value="{{ password_url }}" readonly onclick="this.select()">
+        {% if password_wa %}<a class="btn brass" href="{{ password_wa }}" target="_blank" rel="noopener">Send on WhatsApp</a>{% endif %}</div>
+      <div class="hint">Making a new link cancels the old one.</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <form class="card" method="post" action="/admin/new-business/{{ biz.id }}/checklist">
+    <h2 class="h2">Before you leave</h2>
+    {% for key, label in checklist %}
+    <label class="chk"><input type="checkbox" name="{{ key }}" {{ 'checked' if key in done }}> {{ label }}</label>
+    {% endfor %}
+    <div class="foot" style="justify-content:flex-end"><button class="btn" type="submit">Save checklist</button></div>
+  </form>
+</div>
+
+<aside class="tip narrow">
+  <div class="t">WHAT TO SAY</div>
+  <p>{{ tips[4] }}</p>
+</aside>
+</div>
+{% endblock %}

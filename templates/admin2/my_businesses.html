@@ -1,0 +1,37 @@
+{% extends "admin2/base.html" %}
+{% block title %}{{ 'Setup tracker' if who.role == 'founder' else 'My businesses' }}{% endblock %}
+{% block content %}
+<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+  <div>
+    <div class="eyebrow">{% if who.role == 'founder' %}SETUP TRACKER · ALL BUSINESSES{% else %}MY BUSINESSES{% endif %}</div>
+    <h1 class="big">{% if rows %}{{ rows|length }} {{ 'business' if rows|length == 1 else 'businesses' }}{% else %}Nothing here yet{% endif %}</h1>
+    <p class="lead">{% if who.role == 'founder' %}Every business, its WhatsApp status and how far its setup checklist got.{% else %}The businesses you've added. Open one to finish its setup.{% endif %}</p>
+  </div>
+  <a class="btn" href="/admin/new-business">+ Add a business</a>
+</header>
+{% if rows %}
+<div class="card scroll" style="padding:22px 10px 8px">
+<table class="t">
+  <thead><tr><th>BUSINESS</th><th>PRODUCT &amp; PLAN</th><th>WHATSAPP</th><th>CHECKLIST</th><th>ADDED</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="/admin/new-business/{{ r.biz.id }}" style="font-weight:700;font-size:16px">{{ r.biz.name }}</a>
+      <div class="hint" style="margin-top:2px">#{{ r.biz.id }}{% if not r.biz.is_active %} · switched off{% endif %}</div></td>
+    <td>{% if r.plan %}{{ {'loyalty':'Loyalty','book':'Book','both':'Book + Loyalty'}[r.plan.products] }}
+      <div class="hint" style="margin-top:2px">{{ {'pilot':'Pilot','monthly':'Monthly','yearly':'Yearly','test':'Test'}[r.plan.kind] }}{% if r.plan.kind == 'pilot' and r.plan.end_date %} · ends {{ r.plan.end_date }}{% endif %}</div>
+      {% else %}<span class="hint">Added before setup tracking</span>{% endif %}</td>
+    <td><span class="pill {{ r.status.key }}">{{ r.status.label }}</span></td>
+    <td>{{ r.done }} / {{ total }}
+      <div style="height:6px;width:110px;background:#efe6d6;border-radius:99px;margin-top:6px"><div style="height:6px;border-radius:99px;background:{{ '#2f7a4f' if r.done == total else '#c79a5a' }};width:{{ (r.done * 100 // total) }}%"></div></div></td>
+    <td>{% if r.plan %}{{ r.plan.created_at.strftime('%d %b') }}<div class="hint" style="margin-top:2px">by {{ r.plan.created_by }}</div>{% else %}—{% endif %}</td>
+    <td style="text-align:right"><a href="/admin/new-business/{{ r.biz.id }}" style="font-weight:600;color:#7a5523">Open →</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card"><p class="lead" style="margin:0">Add your first business. It takes about 10 minutes with the owner.</p></div>
+{% endif %}
+{% endblock %}

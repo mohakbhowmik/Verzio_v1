@@ -10,7 +10,7 @@
     <h1 class="page-title">Businesses</h1>
     <div class="page-subtitle">Every business running on Verzio, and their WhatsApp booking status.</div>
   </div>
-  <a href="/admin/businesses/new" class="btn-verzio-primary"><i class="bi bi-plus-lg me-1"></i> Add business</a>
+  <span><a href="/admin/businesses/new" class="me-3" style="font-size:.9rem">Advanced form</a><a href="/admin/new-business" class="btn-verzio-primary"><i class="bi bi-plus-lg me-1"></i> Add business</a></span>
 </div>
 
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
@@ -118,7 +118,7 @@
       {% else %}
       <tr>
         <td colspan="4" class="text-center cell-muted py-5">
-          No businesses yet. <a href="/admin/businesses/new">Add your first business</a> to get started.
+          No businesses yet. <a href="/admin/new-business">Add your first business</a> to get started.
         </td>
       </tr>
       {% endfor %}
