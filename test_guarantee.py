@@ -133,6 +133,21 @@ with TestClient(server.app) as client:
     check("'Been here before' saves False",
           db.query(LoyaltyMember).filter_by(business_id=biz.id, phone="919822200002").one().new_when_joined is False)
 
+    # ------------------------------------------------ one-tap wallet flow (preview): asked in chat too
+    os.environ["VERZIO_PREVIEW"] = "all"
+    out = webhook(client, "919822200009", text(f"STAMP {code}"))
+    os.environ["VERZIO_PREVIEW"] = ""
+    kinds = [o.get("type") for o in out]
+    check("one-tap flow: wallet link first, then the 'first time?' question with two buttons",
+          kinds[:2] == ["cta_url", "buttons"] and "first time at Guarantee Cafe?" in (out[1].get("body") or "")
+          and [b["id"] for b in out[1]["buttons"]] == ["loy_new_yes", "loy_new_no"], out)
+    os.environ["VERZIO_PREVIEW"] = "all"
+    out = webhook(client, "919822200009", btn("loy_new_yes"))
+    os.environ["VERZIO_PREVIEW"] = ""
+    db.expire_all()
+    check("...and the answer is saved from chat",
+          db.query(LoyaltyMember).filter_by(business_id=biz.id, phone="919822200009").one().new_when_joined is True)
+
     # ------------------------------------------------ the wallet page asks those who didn't answer
     m3 = mem("919822200003"); m3.visits = 1; db.commit(); visit(m3, 1)
     r = client.get(f"/w/{m3.wallet_token}")

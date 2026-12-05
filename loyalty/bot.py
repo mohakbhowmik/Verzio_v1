@@ -313,6 +313,10 @@ async def _stamp(db, biz, sender, code, name, send) -> None:
         headline = headline.replace("Tap Claim reward when you'd like it.", "Open your wallet to claim it.")
         await send({"type": "cta_url", "body": _short_summary(db, member, headline),
                     "display_text": "Open my wallet", "url": wallet_url(member)})
+        if ask_first_time(result, member):
+            # A link message can't carry reply buttons, so the question goes in its own short message.
+            await send({"type": "buttons", "body": f"One quick question: is this your first time at {biz.name}?",
+                        "buttons": FIRST_TIME_BUTTONS[:2]})
     elif ask_first_time(result, member):
         # First scan: one question that decides whether their return visits count toward
         # the café's pilot guarantee ("new when they joined").

@@ -98,7 +98,8 @@ with TestClient(server.app) as client:
     r, out = webhook(client, "PN_TEST", C, text(f"STAMP {code}"))
     m = L.find_member(db, test.id, C)
     p = out[0]["payload"] if out else {}
-    check("preview: the scan gets exactly ONE reply", len(out) == 1, out)
+    check("preview: first scan = the wallet link + the one-off 'first time here?' question", len(out) == 2
+          and out[1]["payload"].get("type") == "buttons" and "first time" in out[1]["payload"].get("body", ""), out)
     check("preview: that reply is an 'Open my wallet' link to the member's wallet",
           p.get("type") == "cta_url" and p.get("display_text") == "Open my wallet"
           and p.get("url") == f"https://verzio.codes/w/{m.wallet_token}", p)
