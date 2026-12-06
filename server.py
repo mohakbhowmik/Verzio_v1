@@ -170,6 +170,8 @@ app.include_router(admin_onboard_router)
 app.include_router(admin_staff_router)
 from routers.admin_pages import router as admin_pages_router
 app.include_router(admin_pages_router)
+from business_delete import router as delete_router   # Admin -> business -> Delete for good
+app.include_router(delete_router)
 from sales.routes import router as sales_router      # Admin -> Sales (sales/)
 app.include_router(sales_router)
 app.include_router(business_router)

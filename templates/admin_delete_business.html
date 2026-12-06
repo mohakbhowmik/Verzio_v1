@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ biz.name }} · Verzio{% endblock %}
+{% block page_title %}Delete a business{% endblock %}
+{% block content %}
+<p style="margin:0 0 10px"><a class="vz-link" href="/admin/businesses/{{ biz.id }}/edit">← Back to {{ biz.name }}</a></p>
+<div class="vz-head"><div><div class="vz-eyebrow" style="color:#b3441e">Delete for good</div><h1>{{ biz.name }} <span style="color:#5d6a65;font-size:.6em">#{{ biz.id }}</span></h1>
+  <p>This removes the business and everything that belongs to it. It can't be undone from here. A full backup of the database is saved first, just in case.</p></div></div>
+{% if error %}<div class="vz-flash err" role="alert">{{ error }}</div>{% endif %}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start">
+  <section class="vz-card">
+    <div class="vz-card-head"><h2>What will be deleted</h2></div>
+    <div class="vz-kv"><span>The business, its settings and its owner login</span><b>1</b></div>
+    {% for label, n in counts %}<div class="vz-kv"><span>{{ label[:1]|upper }}{{ label[1:] }}</span><b>{{ n }}</b></div>{% endfor %}
+    <p style="margin:12px 0 0;font-size:14px;color:#5d6a65">Its WhatsApp number becomes free, so you can onboard it again through Add a business. The number stays the owner's own in WhatsApp; only Verzio's link to it is removed.</p>
+  </section>
+  <section class="vz-card" style="border-color:#e3b5a4">
+    <div class="vz-card-head"><h2>Confirm</h2></div>
+    {% if locked %}
+    <p style="margin:0">Too many wrong passwords. Deleting is locked for {{ locked }} more minute{{ 's' if locked != 1 }}.</p>
+    {% else %}
+    <form method="post" style="display:flex;flex-direction:column;gap:12px" autocomplete="off">
+      <label style="display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px">Type the business name: <b>{{ biz.name }}</b>
+        <input type="text" name="confirm_name" required autocomplete="off" style="border:1px solid #dccaa6;border-radius:12px;padding:10px 12px;font:inherit"></label>
+      <label style="display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px">{{ 'Delete password' if own_password else 'Your admin password' }}
+        <input type="password" name="password" required autocomplete="current-password" style="border:1px solid #dccaa6;border-radius:12px;padding:10px 12px;font:inherit"></label>
+      <button type="submit" class="vz-btn" style="background:#b3441e;border-color:#b3441e;align-self:flex-start">Delete {{ biz.name }} for good</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

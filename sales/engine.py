@@ -222,10 +222,11 @@ def streak(db, rep: str, cfg: dict) -> int:
     if not day_done(calls.get(d.isoformat(), 0), d.isoformat() in held, cfg):
         d -= timedelta(days=1)
     while d >= since:
-        if d.weekday() == 6:
+        done = day_done(calls.get(d.isoformat(), 0), d.isoformat() in held, cfg)
+        if d.weekday() == 6 and not done:      # Sundays are optional: they count if worked, never break it
             d -= timedelta(days=1)
             continue
-        if not day_done(calls.get(d.isoformat(), 0), d.isoformat() in held, cfg):
+        if not done:
             break
         n += 1
         d -= timedelta(days=1)
@@ -751,12 +752,11 @@ def _best_streak(days_done: set, since: date) -> int:
     best = run = 0
     d = since
     while d <= today():
-        if d.weekday() != 6:
-            if d.isoformat() in days_done:
-                run += 1
-                best = max(best, run)
-            elif d != today():
-                run = 0
+        if d.isoformat() in days_done:
+            run += 1
+            best = max(best, run)
+        elif d.weekday() != 6 and d != today():
+            run = 0
         d += timedelta(days=1)
     return best
 
